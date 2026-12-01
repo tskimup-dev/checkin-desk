@@ -788,7 +788,7 @@ function refreshHeader() {
   $('#cntIn').textContent = c.in; $('#cntOut').textContent = c.out; $('#cntAll').textContent = c.all;
   $('#cntAllBrk').textContent = t ? `(신청 ${c.tin || 0}명 · 대기 ${c.tover || 0}명${c.twalk ? ` · 현장 ${c.twalk}명` : ''})` : '';
   $('#cntBrk').textContent = c.in ? `(정원 내 ${c.cin} · 신청대기 ${c.cover} · 현장 ${c.cwalk})` : '';
-  const pending = [...state.approvals.values()].filter(x => x.status === 'pending').length;
+  const pending = [...state.approvals.values()].filter(isPend).length;
   $('#apBadge').textContent = pending || ''; $('#apBadge').dataset.n = pending;
   document.title = `${t ? sessName(t) + ' - ' : ''}${s.eventName || '접수데스크'}`;
 }
@@ -889,7 +889,7 @@ function openApplicant(a) {
     const btnText = a.walkin ? '관리자에게 참석 승인 요청 등록하기'
       : a.waitlist && a.session === t ? '관리자에게 참석 승인 요청하기' : '관리자에게 참석 일정 변경 승인 요청하기';
     let status = '';
-    if (ap && ap.status === 'pending') status = `<div style="margin-top:6px">⏳ 승인 요청됨 (${esc(ap.requestedAt)}) · 관리자 확인 대기 중</div>`;
+    if (ap && isPend(ap)) status = `<div style="margin-top:6px">⏳ 승인 요청됨 (${esc(ap.requestedAt)}) · 관리자 확인 대기 중</div>`;
     if (ap && ap.status === 'rejected') status = `<div style="margin-top:6px">✕ 이전 요청이 거절되었습니다 (${esc(ap.decidedAt)})</div>`;
     return lookupMsg(`<b>${esc(a.name)}</b>님(${esc(a.org)})은 ${applied}.<br>
       ${why}${status}
@@ -992,6 +992,8 @@ async function submitWalkin() {
 }
 
 /* ===================== 승인 ===================== */
+// 'reopen' = 관리자가 승인/거절을 취소해 다시 대기로 돌린 상태 (시트가 늦게 온 '대기' 요청을 막는 규칙과 겹치지 않게 따로 둠)
+const isPend = x => x && (x.status === 'pending' || x.status === 'reopen');
 function newApproval(a) {
   const now = new Date();
   return {
@@ -1037,8 +1039,8 @@ function renderApprovals() {
     .filter(x => state.apFilter === 'ALL' || x.session === state.apFilter)
     .filter(x => state.apKind === 'all' || kindOf(x) === state.apKind)
     .sort((a, b) => (b.requestedISO || '').localeCompare(a.requestedISO || ''));
-  const pend = list.filter(x => x.status === 'pending');
-  const done = list.filter(x => x.status !== 'pending');
+  const pend = list.filter(isPend);
+  const done = list.filter(x => !isPend(x));
   $('#apPendN').textContent = pend.length || ''; $('#apPendN').dataset.n = pend.length;
 
   const kindPill = x => x.walkin ? catPill('walkin') : x.waitlist ? catPill('over')
@@ -1050,7 +1052,7 @@ function renderApprovals() {
   $('#apPending').innerHTML = pend.length ? pend.map(x => `
     <div class="ap-card">
       <div><div class="nm">${kindPill(x)} ${esc(x.name)} <span class="muted" style="font-size:15px;font-weight:400">${esc(x.org)}</span></div>
-        <div class="muted" style="font-size:14px">${route(x)} · ${esc(x.receiptNo)} · 요청 ${esc((x.requestedAt || '').slice(5))} ${esc(x.desk)}</div></div>
+        <div class="muted" style="font-size:14px">${route(x)} · ${esc(x.receiptNo)} · 요청 ${esc((x.requestedAt || '').slice(5))} ${esc(x.desk)}${x.status === 'reopen' ? ` · <b style="color:var(--warn)">승인 취소 → 다시 대기 (${esc((x.reopenedAt || '').slice(5))})</b>` : ''}</div></div>
       <div style="display:flex;gap:8px">
         <button type="button" class="danger" data-decide="rejected" data-id="${esc(x.id)}">거절</button>
         <button type="button" class="primary" data-decide="approved" data-id="${esc(x.id)}">승인</button>
@@ -1059,10 +1061,10 @@ function renderApprovals() {
 
   $('#apDone').innerHTML = done.length ? done.map(x => {
     const attended = state.attend.has(x.id);
-    const action = x.status !== 'approved' ? ''
+    const back = `<button type="button" class="small" data-reopen="${esc(x.id)}">${x.status === 'approved' ? '승인 취소' : '대기로 되돌리기'}</button>`;
+    const action = x.status !== 'approved' ? back
       : attended ? '<span class="pill ok">참석 완료</span>'
-      : x.session === t ? `<button type="button" class="small primary" data-sign="${esc(x.receiptNo)}">서명 진행</button>`
-      : '<span class="pill no">미참석</span>';
+      : (x.session === t ? `<button type="button" class="small primary" data-sign="${esc(x.receiptNo)}">서명 진행</button> ` : '<span class="pill no">미참석</span> ') + back;
     return `<tr><td class="nw">${kindPill(x)}</td><td class="rno">${esc(x.receiptNo)}</td>
       <td class="nw">${x.walkin ? '-' : esc(sessName(x.appliedSession) || '회차 미확인') + (x.waitlist ? ` (대기 ${esc(x.seq)}번)` : '')}</td><td class="nw">${esc(sessName(x.session))}</td>
       <td class="nw">${esc(x.name)}</td><td class="org">${esc(x.org)}</td>
@@ -1714,7 +1716,7 @@ $('#btnLock').addEventListener('click', async () => {   // 화면 전체 잠금 
 });
 
 document.addEventListener('click', async e => {
-  const t = e.target.closest('[data-go],[data-open-admin],[data-apkind],[data-filter],[data-open],[data-cert],[data-del],[data-pick-session],[data-req],[data-decide],[data-sign]');
+  const t = e.target.closest('[data-go],[data-open-admin],[data-apkind],[data-filter],[data-open],[data-cert],[data-del],[data-pick-session],[data-req],[data-decide],[data-sign],[data-reopen]');
   if (!t) return;
   const d = t.dataset;
   if (d.go) {
@@ -1745,6 +1747,17 @@ document.addEventListener('click', async e => {
     return renderApprovals();
   }
   if (d.sign) { const a = findApplicant(d.sign); if (a) openApplicant(a); return; }
+  if (d.reopen) {                                    // 승인(또는 거절) 취소 → 다시 승인 대기
+    const x = state.approvals.get(d.reopen);
+    if (!x) return;
+    if (state.attend.has(x.id)) return alert('이미 참석 처리된 분입니다. [참석자 명단]에서 참석 기록을 먼저 삭제한 뒤 승인을 취소해 주세요.');
+    if (!await askPin(`${x.name}님의 ${x.status === 'approved' ? '승인을 취소하고' : '거절을 취소하고'} 다시 승인 대기로 돌립니다.`, true)) return;
+    x.status = 'reopen'; x.decidedAt = ''; x.reopenedAt = fmt(new Date());
+    await DB.put('approvals', x).catch(() => {});
+    queue({ action: 'approval', rec: x });
+    refreshHeader();
+    return renderApprovals();
+  }
 });
 
 /* ===================== 구글 시트 연동 ===================== */
