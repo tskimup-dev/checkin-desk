@@ -49,7 +49,7 @@ document.querySelector('main').insertAdjacentHTML('beforeend', `
     <div id="regBody"><p class="muted">불러오는 중…</p></div></div></section>
   <section id="view-consult" class="view hidden"><div class="card"><h1>1:1 상담 현황 <span class="muted" id="cWho" style="font-size:16px;font-weight:400"></span></h1>
     <div class="toolbar"><select id="cDaySel"></select>
-      <div class="x-tabs" style="margin:0"><button type="button" data-ct="live" class="active">상담 신청 현황</button><button type="button" data-ct="done">상담 완료 현황</button><button type="button" data-ct="canceled">취소 내역</button></div>
+      <div class="x-tabs" style="margin:0"><button type="button" data-ct="live" class="active">상담 신청 현황</button><button type="button" data-ct="all">상담 명단·이력</button><button type="button" data-ct="done">상담 완료 현황</button><button type="button" data-ct="canceled">취소 내역</button></div>
       <span style="flex:1"></span><span class="muted" style="font-size:13px" id="cAt"></span><button type="button" id="cRefresh" class="small">새로고침</button>
       <button type="button" id="cCsv" class="small x-admin">CSV 저장</button><button type="button" id="cOnsite" class="small primary x-admin">현장 상담 접수</button></div>
     <div id="cStats" class="x-stats"></div><div id="cBody"></div></div></section>`);
@@ -257,6 +257,19 @@ function renderConsult() {
         return `<td>${r ? cellHtml(r) : past ? '' : `<div class="x-empty" data-cnew="${t}">+ 현장 접수</div>`}</td>`; }).join('') + `<td class="t">${ex.length - here.length}</td></tr>`;
     });
     html += '</tbody></table></div><p class="muted" style="font-size:13px">칸을 누르면 상세 내용과 [상담 완료]·[노쇼 취소]가 나옵니다. 초록색은 상담 완료, 노란색은 현장 접수입니다.</p>';
+  } else if (X.ctab === 'all') {                     // 참석자 명단처럼 한 줄씩: 신청·완료·취소 이력 전체
+    const ST = { active: ['상담 예정', 'warn'], done: ['상담 완료', 'ok'], canceled: ['취소', 'no'] };
+    const rows = X.clist.slice().sort((a, b) => a.slot.localeCompare(b.slot) || String(a.expert).localeCompare(String(b.expert)) || (a.createdAt || 0) - (b.createdAt || 0));
+    const attended = r => { const id = r.receiptNo && [...state.attend.keys()].find(k => k.endsWith('|' + r.receiptNo)); return id ? state.attend.get(id) : null; };
+    html = `<div class="table-wrap" style="max-height:none"><table><thead><tr><th>No</th><th>시간</th><th>전문가</th><th>성명</th><th>기관</th><th>접수번호</th><th>설명회 참석</th><th>동행</th><th>질문</th><th>상태</th><th>신청</th><th>처리 이력</th><th></th></tr></thead><tbody>` +
+      (rows.map((r, i) => { const [sl, sc] = ST[r.status] || [r.status, 'no']; const at = attended(r);
+        return `<tr class="${r.status === 'canceled' ? 'absent' : ''}"><td>${i + 1}</td><td class="nw"><b>${esc(r.slot)}</b></td><td class="nw">${esc(r.expertName)}</td><td class="nw"><b>${esc(r.name)}</b></td>
+          <td class="org">${esc(r.org)}</td><td class="rno">${esc(r.receiptNo || '')}</td><td class="nw">${at ? `<span class="pill ok">참석 ${esc((at.checkinAt || '').slice(11, 16))}</span>` : '<span class="muted">-</span>'}</td>
+          <td class="nw">${r.companions ? r.companions + '명' : '-'}</td><td>${r.question ? '📝' : '<span style="color:var(--err)">미제출</span>'}</td>
+          <td class="nw"><span class="pill ${sc}">${sl}</span></td><td class="nw" style="font-size:13px">${esc(r.createdAtText)}<br><span class="muted">${r.source === 'onsite' ? '현장' : '온라인'}</span></td>
+          <td style="font-size:13px">${r.status === 'done' ? `완료 ${esc(r.doneAtText)} · ${esc(r.doneBy)}` : r.status === 'canceled' ? `취소 ${esc(r.canceledAtText)} · ${esc({ self: '신청자', auto: '자동(설명회 취소)' }[r.cancelBy] || r.cancelBy)} · ${esc(r.cancelReason)}` : ''}</td>
+          <td><button type="button" class="small" data-cid="${esc(r.id)}">상세</button></td></tr>`; }).join('')
+        || '<tr><td colspan="13" class="empty">상담 신청 내역이 없습니다.</td></tr>') + '</tbody></table></div>';
   } else if (X.ctab === 'live' || X.ctab === 'done') {
     const list = (X.ctab === 'live' ? (admin ? live : [...live, ...done]) : done).slice().sort((a, b) => a.slot.localeCompare(b.slot) || String(a.expert).localeCompare(String(b.expert)));
     html = list.map(r => `<div class="x-item ${r.status === 'active' && atDay(d.date, r.slot) + 30 * 60e3 <= cNow() ? 'x-past' : ''}">
