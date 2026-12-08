@@ -44,7 +44,7 @@
   label .req{color:var(--err)}
   .hint{font-size:13px;color:var(--muted);margin-top:4px}
   .msg{border-radius:10px;padding:12px 14px;margin-top:12px;font-size:15px}
-  .msg.err{background:var(--err-bg);color:var(--err)} .msg.ok{background:var(--ok-bg);color:var(--ok)} .msg.warn{background:var(--warn-bg);color:var(--warn)}
+  .msg.err{background:var(--err-bg);color:var(--err)} .msg.ok{background:var(--ok-bg);color:var(--ok)} .msg.warn{background:var(--warn-bg);color:var(--warn)} .msg.info{background:var(--primary-bg);color:var(--text,#222)}
   .closed{background:#fff8e6;border:1.5px solid #f0c36b;color:#7a4b00;text-align:center}
   /* 회차 카드 */
   .sess{border:1.5px solid var(--line);border-radius:14px;padding:16px;margin-bottom:10px;background:#fff;cursor:pointer;display:block;width:100%;text-align:left}
@@ -109,6 +109,7 @@
   .modal{position:fixed;inset:0;background:rgba(15,23,35,.5);display:flex;align-items:center;justify-content:center;z-index:50;padding:16px}
   .mcard{background:#fff;border-radius:16px;padding:24px;width:100%;max-width:440px;max-height:calc(100vh - 32px);overflow:auto}
   .mcard h3{margin:0 0 10px;font-size:19px}
+  @media (min-width:900px){ #mQ .mcard{max-width:620px} #mMove .mcard,#mBook .mcard{max-width:520px} }
   .mcard .ico{font-size:38px;line-height:1;text-align:center;margin-bottom:6px}
   .mcard p{margin:0 0 10px;line-height:1.6}
   .stepper{display:flex;align-items:center;gap:10px;margin-top:8px}
@@ -118,6 +119,13 @@
   .steps span{flex:1;text-align:center;padding:6px;border-radius:8px;background:#f1f3f6}
   .steps span.on{background:var(--primary);color:#fff;font-weight:600}
   .steps span.done{background:var(--primary-bg);color:var(--primary)}
+  .dropzone{display:flex;gap:12px;align-items:center;flex-wrap:wrap;border:2px dashed var(--line);border-radius:10px;padding:10px 12px;background:#fff}
+  .dropzone.over{border-color:var(--brand,#2f6fed);background:#eef4ff}
+  .imgbox{margin-top:14px;background:#f7f8fa;border-radius:12px;padding:12px 14px}
+  .filebtn{display:inline-block;margin-top:4px;border:1px solid var(--line);background:#fff;border-radius:10px;padding:9px 14px;font-size:15px;font-weight:600;cursor:pointer}
+  .imgprev{display:flex;gap:10px;align-items:center;margin-bottom:6px}
+  .imgprev img{width:84px;height:84px;object-fit:cover;border-radius:8px;border:1px solid var(--line)}
+  .imgprev button{padding:6px 10px;font-size:13px}
   .rno{font-size:22px;font-weight:800;color:var(--primary);letter-spacing:.3px;margin:6px 0 10px;word-break:break-all}
   footer{text-align:center;font-size:13px;color:var(--muted);padding:20px 0 40px}
   @media (max-width:420px){ .hero h1{font-size:22px} .title h2{font-size:20px} .tabs button{font-size:14px} }
@@ -183,8 +191,10 @@
         <ul>
           <li><b>1인 1회차만</b> 신청할 수 있습니다.</li>
           <li>공간이 협소하여 사전 신청을 하지 않은 인원은 <b style="color:var(--err)">좌석 배정이 어려울 수 있습니다.</b></li>
-          <li>신청 취소는 <b style="color:var(--primary)">행사일 <span class="cdays">5</span>일 전까지</b> [내 신청 조회·취소]에서 가능합니다. 대기 신청 취소에도 같은 기한이 적용됩니다.</li>
-          <li>회차 변경 및 기한 이후 취소는 관리자에게 문의해 주세요.</li>
+          <li>설명회 신청과 1:1 상담 신청은 <b style="color:var(--primary)">행사일 <span class="ldays">5</span>일 전(D-<span class="ldays">5</span>) 0시 전까지</b> 할 수 있습니다.</li>
+          <li><b>D-<span class="ldays">5</span>일부터는 조회와 취소만</b> 가능하며, 취소는 <b style="color:var(--primary)">행사 전날 23:59까지</b> [내 신청 조회·취소]에서 할 수 있습니다. 대기 신청 취소도 같습니다.</li>
+          <li><b>행사 당일</b>에는 신청·변경·취소를 모두 <b>현장 접수데스크</b>에서 관리자 확인 후 처리합니다.</li>
+          <li>회차 변경은 관리자에게 문의해 주세요.</li>
           <li><b>참석확인증 및 교육 자료</b>는 설명회 당일 현장에서 안내 드립니다.</li>
         </ul>
         <div style="margin-top:8px">☎ <b id="gPhone"></b></div>
@@ -255,8 +265,10 @@
           <dt>동행 인원</dt><dd id="cComp"></dd>
           <dt>신청 시각</dt><dd id="cAt"></dd>
           <dt>상담 질문</dt><dd id="cQ"></dd>
+          <dt>첨부 이미지</dt><dd id="cImg"></dd>
         </dl>
         <p class="muted" style="font-size:14px;margin:0" id="cArrive">상담 시작 <b>5분 전</b>까지 대면 상담 데스크에 도착해 주세요.</p>
+        <div id="cRule"></div>
         <div class="btns" id="cBtns">
           <button type="button" class="primary" id="btnEditQ">상담 질문 작성·수정</button>
           <button type="button" id="btnCMove" class="hidden">상담 시간 변경</button>
@@ -307,6 +319,13 @@
   <textarea id="qText" rows="6" maxlength="2000" placeholder="상담받고 싶은 내용"></textarea>
   <div style="font-size:15px;font-weight:700;margin-top:10px">동행 인원 <span class="muted" style="font-weight:400">(본인 제외)</span></div>
   <div class="stepper"><button type="button" id="qcMinus">−</button><output id="qcN">0</output><button type="button" id="qcPlus">+</button><span class="muted">명</span></div>
+  <div class="imgbox">
+    <div style="font-size:15px;font-weight:700">이미지 1장 첨부 <span class="muted" style="font-weight:400">(선택)</span></div>
+    <p class="hint" style="margin:2px 0 8px">관련 서류 스캔본이나 화면 캡처를 <b>이미지 1장</b>만 올릴 수 있습니다(JPG·PNG 등).<br>용량 문제로 <b>이미지 1장 외의 파일(PDF·한글·엑셀·워드 등)은 첨부할 수 없습니다.</b> 여러 장이면 가장 중요한 1장만 올려 주세요.</p>
+    <div id="imgNow"></div>
+    <div class="dropzone" id="qDrop"><label class="filebtn">🖼 이미지 파일 선택<input type="file" id="qImg" accept="image/png,image/jpeg,image/webp,image/gif,image/bmp" hidden></label>
+      <span class="muted" style="font-size:14px">또는 이미지를 여기로 끌어다 놓거나, 화면 캡처 후 <b>Ctrl+V</b>로 붙여 넣으세요.</span></div>
+  </div>
   <div id="qErr"></div>
   <div class="btns"><button type="button" id="qLater">나중에 작성</button><button type="button" class="primary" id="qSave">제출하기</button></div>
 </div></div>
@@ -408,7 +427,7 @@ $$('[data-tab]').forEach(b => b.onclick = () => tab(b.dataset.tab));
 /* =====================================================================
    1. 설명회 신청
    ===================================================================== */
-const PHASE = { open: ['접수 중', 'open'], wait: ['대기 접수', 'wait'], full: ['마감', 'closed'], closed: ['접수 마감', 'closed'], before: ['접수 예정', 'closed'] };
+const PHASE = { open: ['접수 중', 'open'], wait: ['대기 접수', 'wait'], full: ['마감', 'closed'], closed: ['접수 마감', 'closed'], before: ['접수 예정', 'closed'], locked: ['신청 마감 · 조회·취소만', 'closed'] };
 async function loadReg() {
   const r = await get({ action: 'r_board' });
   if (!r.ok) { if (!S.reg) $('#sessList').innerHTML = '<div class="msg err">회차 정보를 불러오지 못했습니다. 잠시 후 새로고침해 주세요.</div>'; return; }
@@ -416,13 +435,16 @@ async function loadReg() {
 }
 function renderReg() {
   const r = S.reg; if (!r) return;
-  $$('.cdays').forEach(x => x.textContent = r.cancelDaysBefore);
+  $$('.ldays').forEach(x => x.textContent = r.lockDaysBefore || 5);
   // 행사 일정 요약 (머리말)
   const days = {}; r.sessions.forEach(s => { if (!s.at) return; const t = seoul(s.at); const k = `${t.y}. ${t.m}. ${t.d} (${t.w})`; days[k] = days[k] || (s.name.split(' ').pop()); });
   $('#hD').textContent = Object.entries(days).map(([k, v]) => `${k} ${v}`).join(', ');
   $('#hD').classList.toggle('hidden', !Object.keys(days).length);
   const anyOpen = r.sessions.some(s => s.phase === 'open' || s.phase === 'wait' || s.phase === 'before');
-  $('#closedBox').innerHTML = anyOpen ? '' : `<div class="card closed"><b style="font-size:18px">모든 회차 접수가 마감되었습니다. 감사합니다.</b><p style="margin:8px 0 0">문의사항이 있으시면 연락주시기 바랍니다.<br><b>${esc(EVENT.contact)}</b></p></div>`;
+  const locked = r.sessions.some(s => s.phase === 'locked');
+  $('#closedBox').innerHTML = anyOpen ? '' : locked
+    ? `<div class="card closed"><b style="font-size:18px">온라인 신청이 마감되었습니다.</b><p style="margin:8px 0 0">행사 ${r.lockDaysBefore || 5}일 전부터는 <b>[내 신청 조회·취소]</b>에서 <b>조회와 취소만</b> 가능합니다(취소는 행사 전날 23:59까지).<br>행사 당일에는 현장 접수데스크에서 관리자 확인 후 처리합니다.<br><b>${esc(EVENT.contact)}</b></p></div>`
+    : `<div class="card closed"><b style="font-size:18px">모든 회차 접수가 마감되었습니다. 감사합니다.</b><p style="margin:8px 0 0">문의사항이 있으시면 연락주시기 바랍니다.<br><b>${esc(EVENT.contact)}</b></p></div>`;
   $('#boardAt').textContent = '· ' + new Date(now()).toLocaleTimeString('ko-KR', { timeZone: 'Asia/Seoul', hour12: false }) + ' 기준';
   if (S.sel && !r.sessions.some(s => s.id === S.sel && (s.phase === 'open' || s.phase === 'wait'))) S.sel = null;
   $('#sessList').innerHTML = r.sessions.map(s => {
@@ -481,6 +503,7 @@ $('#fPhone').addEventListener('input', e => { e.target.value = phoneFmt(digits(e
 const AERR = {
   network: '인터넷 연결을 확인한 뒤 다시 시도해 주세요.', input: '필수 항목을 모두 정확히 입력해 주세요.', consent: '개인정보 수집·이용에 동의해 주세요.',
   project: '신청 대상 과제가 아닙니다. 과제번호를 확인해 주세요.', session: '회차를 다시 선택해 주세요.', closed: '접수가 마감된 회차입니다.',
+  locked: '행사 5일 전부터는 새로 신청할 수 없습니다. [내 신청 조회·취소]에서 조회와 취소만 가능합니다.',
 };
 $('#applyForm').onsubmit = async e => {
   e.preventDefault();
@@ -534,7 +557,7 @@ $('#applyForm').onsubmit = async e => {
 function consultLeft(session) {
   const b = S.cboard; if (!b || !b.days) return null;
   let left = 0, total = 0;
-  b.days.filter(d => !session || (d.sessions || []).includes(session)).forEach(d => b.slots.forEach(t => { if (atDay(d.date, t) <= now()) return; total += b.cap; left += Math.max(0, b.cap - ((b.taken[d.id] || {})[t] || 0)); }));
+  b.days.filter(d => (!session || (d.sessions || []).includes(session)) && !cLocked(d)).forEach(d => b.slots.forEach(t => { if (atDay(d.date, t) <= now()) return; total += b.cap; left += Math.max(0, b.cap - ((b.taken[d.id] || {})[t] || 0)); }));
   return { left, total };
 }
 const consultLeftText = session => { const c = consultLeft(session); return c && c.total ? `<br>현재 남은 상담 자리: <b>${c.left}자리</b>` : ''; };
@@ -607,12 +630,12 @@ function renderMy() {
       ${x.status === 'WAITING' ? '<p class="muted" style="font-size:14px;margin:0">취소석이 생기면 대기 순서에 따라 이메일로 참석 여부를 여쭙니다.</p>' : ''}
       ${x.active ? (x.cancelable
         ? `<div class="btns"><button type="button" class="danger" data-cancel="${esc(x.receiptNo)}">${x.kind === 'waiting' ? '대기 신청 취소' : '참석 신청 취소'}</button></div><p class="hint">취소 기한: ${esc(dl)}까지</p>`
-        : `<p class="msg warn">취소 기한(${esc(dl)})이 지났습니다. 취소는 관리자에게 문의해 주세요.<br>${esc(EVENT.contact)}</p>`) : ''}
+        : `<p class="msg warn">취소 기한(${esc(dl)})이 지났습니다. 행사 당일에는 <b>현장 접수데스크</b>에서 관리자 확인 후 처리합니다.<br>${esc(EVENT.contact)}</p>`) : ''}
     </div>`;
   }).join('') + (c ? `<div class="card" style="border-color:var(--primary)"><b>1:1 대면 상담</b>
       <p style="margin:6px 0 0">${esc(consultWhenText(c))} 상담이 신청되어 있습니다.</p>
       <div class="btns"><button type="button" class="primary" data-tab-go="consult">상담 내역 보기</button></div></div>`
-    : (r.list.some(x => x.status === 'CONFIRMED') ? `<div class="card" style="border:1.5px solid var(--primary)"><b>1:1 맞춤 상담 (선택사항)</b><p style="margin:6px 0 0" class="muted">회계법인 전문가와 30분 1:1 상담을 신청할 수 있습니다.${consultLeftText((r.list.find(x => x.status === 'CONFIRMED') || {}).session)}</p>
+    : (r.list.some(x => x.status === 'CONFIRMED') && ((consultLeft((r.list.find(x => x.status === 'CONFIRMED') || {}).session) || {}).total > 0) ? `<div class="card" style="border:1.5px solid var(--primary)"><b>1:1 맞춤 상담 (선택사항)</b><p style="margin:6px 0 0" class="muted">회계법인 전문가와 30분 1:1 상담을 신청할 수 있습니다.${consultLeftText((r.list.find(x => x.status === 'CONFIRMED') || {}).session)}</p>
       <div class="btns"><button type="button" class="primary" data-tab-go="consult">[선택사항] 1:1 맞춤 상담 신청하기</button></div></div>` : ''));
 }
 function consultWhenText(c) {
@@ -646,7 +669,11 @@ const CERR = {
   notEligible: '설명회 <b>참석 확정</b> 내역이 확인되지 않습니다.<br>설명회 신청 시 입력한 성명과 휴대폰번호를 확인해 주세요.<br><span style="font-size:14px">대기 신청은 참석 확정 후 상담을 신청할 수 있습니다.</span>',
   notEligibleDay: '신청하신 설명회 회차의 상담 일정만 신청할 수 있습니다.', past: '이미 지난 시간입니다. 다른 시간을 선택해 주세요.',
   notFound: '신청 내역을 찾을 수 없습니다. 새로고침 후 다시 확인해 주세요.',
+  locked: '행사 5일 전부터는 상담을 새로 신청하거나 시간을 바꿀 수 없습니다. 조회와 취소만 가능합니다.',
+  desk: '행사 당일에는 상담 신청·변경·취소를 <b>현장 접수데스크</b>에서 관리자 확인 후 처리합니다. 현장에서 문의해 주세요.',
 };
+const cLocked = d => !!(d && d.lockAt && now() >= d.lockAt);     // D-5 0시부터: 조회·취소만
+const cDayOfNow = d => !!(d && d.webEnd && now() > d.webEnd);    // 행사 당일: 조회만 (접수데스크)
 const cDay = id => (S.cboard && S.cboard.days || []).find(d => d.id === id);
 async function loadConsultBoard() { const r = await get({ action: 'c_board' }); if (r.ok) S.cboard = r; return r; }
 async function loadConsult() {
@@ -676,8 +703,13 @@ function renderConsult() {
     $('#cComp').textContent = bk.companions ? `${bk.companions}명 (본인 포함 ${bk.companions + 1}명)` : '없음 (본인만)';
     $('#cAt').textContent = bk.createdAtText;
     $('#cQ').innerHTML = bk.question ? `<div class="qbox">${esc(bk.question)}</div>` : '<b style="color:var(--err)">아직 작성하지 않았습니다</b>';
-    $('#cBtns').classList.toggle('hidden', done); $('#cArrive').classList.toggle('hidden', done);
-    $('#btnCMove').classList.toggle('hidden', !me.canMove);
+    $('#cImg').textContent = bk.hasImage ? '1장 첨부됨' : '없음';
+    const dayOf = cDayOfNow(d);
+    $('#cBtns').classList.toggle('hidden', done || dayOf); $('#cArrive').classList.toggle('hidden', done);
+    $('#btnCMove').classList.add('hidden');                                // 신청자 시간 변경 없음
+    $('#cRule').innerHTML = done ? '' : dayOf
+      ? '<div class="msg warn">오늘은 행사 당일입니다. 상담 시간 변경·취소는 <b>현장 접수데스크</b>에서 관리자 확인 후 처리합니다.</div>'
+      : cLocked(d) ? `<div class="msg info" style="margin-top:8px">행사 5일 전부터는 상담 <b>조회와 취소만</b> 가능합니다(시간 변경 불가). 취소는 <b>행사 전날 23:59까지</b> 할 수 있습니다. 질문과 첨부 이미지는 전날까지 고칠 수 있습니다.</div>` : '';
   }
   $('#cBoardTitle').textContent = bk ? '상담 시간표 (현재 신청 현황)' : '상담 시간 선택';
   $('#cDayTabs').innerHTML = me.days.length > 1 ? me.days.map(id => { const d = cDay(id) || { name: id };
@@ -690,7 +722,10 @@ function renderCBoard() {
   const bk = S.cme && S.cme.booking;
   $('#cDayInfo').innerHTML = `<b>${esc(d.name)}</b> · ${esc(dateKo(d.date))} · ${esc(d.place || '')}`;
   $('#cLiveAt').textContent = new Date(now()).toLocaleTimeString('ko-KR', { timeZone: 'Asia/Seoul', hour12: false });
-  const notOpen = d.openAt && now() < d.openAt;
+  const notOpen = d.openAt && now() < d.openAt, locked = cLocked(d);
+  if (locked) $('#cDayInfo').innerHTML += cDayOfNow(d)
+    ? '<div class="msg warn" style="margin-top:8px">행사 당일입니다. 남은 상담 자리는 <b>현장 접수데스크</b>에서 관리자 확인 후 신청할 수 있습니다.</div>'
+    : '<div class="msg warn" style="margin-top:8px">상담 신청이 마감되었습니다. 행사 5일 전부터는 <b>조회와 취소만</b> 가능합니다.</div>';
   $('#cCount').classList.toggle('hidden', !notOpen);
   if (notOpen) $('#cCountAt').textContent = `${dtText(d.openAt)} 오픈`;
   const taken = b.taken[S.cday] || {}, cap = b.cap;
@@ -698,9 +733,9 @@ function renderCBoard() {
     const left = Math.max(0, cap - (taken[slot] || 0));
     const past = atDay(d.date, slot) <= now();
     const mine = bk && bk.day === S.cday && bk.slot === slot;
-    const cls = mine ? 'open mine' : past ? 'past' : left === 0 ? 'full' : left <= 2 ? 'open few' : 'open';
-    const label = mine ? '✓ 내 상담' : past ? '종료' : left === 0 ? '마감' : `잔여 ${left}/${cap}`;
-    const dis = mine || past || left === 0 || notOpen || !!bk;
+    const cls = mine ? 'open mine' : past || locked ? 'past' : left === 0 ? 'full' : left <= 2 ? 'open few' : 'open';
+    const label = mine ? '✓ 내 상담' : past ? '종료' : left === 0 ? '마감' : locked ? '신청 마감' : `잔여 ${left}/${cap}`;
+    const dis = mine || past || left === 0 || notOpen || locked || !!bk;
     return `<button type="button" class="slot ${cls}" data-slot="${slot}" ${dis ? 'disabled' : ''}><b>${slot}</b><small>${label}</small></button>`;
   };
   $('#slotsAm').innerHTML = b.slots.filter(s => s < '12:00').map(html).join('');
@@ -753,19 +788,73 @@ function openQ(justBooked) {
   const bk = S.cme.booking;
   $('#qSteps').classList.toggle('hidden', !justBooked);
   $('#qText').value = bk.question || ''; setQc(bk.companions || 0); $('#qErr').innerHTML = '';
+  S.img = { data: null, changed: false, had: !!bk.hasImage }; drawImg(); $('#qImg').value = '';
   $('#qMsg').innerHTML = justBooked ? `<div class="msg ok">✓ <b>${esc(dateKo((cDay(bk.day) || {}).date))} ${esc(timeKo(bk.slot))}</b> 상담이 신청되었습니다.</div>` : '';
   $('#mQ').classList.remove('hidden');
   setTimeout(() => $('#qText').focus(), 50);
 }
 $('#btnEditQ').onclick = () => openQ(false);
+function drawImg() {
+  const i = S.img;
+  $('#imgNow').innerHTML = i.data ? `<div class="imgprev"><img src="${i.data}" alt="첨부할 이미지"><button type="button" id="imgDel">첨부 빼기</button></div>`
+    : (i.had && !i.changed) ? `<div class="imgprev"><span>📎 이미 첨부한 이미지 1장이 있습니다. 새로 고르면 바뀝니다.</span><button type="button" id="imgDel">첨부 빼기</button></div>` : '';
+  const d = $('#imgDel'); if (d) d.onclick = () => { S.img.data = null; S.img.changed = true; S.img.had = false; drawImg(); };
+}
+// 큰 스캔본·사진은 브라우저에서 줄인 뒤 보냄 (가로·세로 최대 1600px, JPEG)
+function shrinkImage(file) {
+  return new Promise((res, rej) => {
+    const url = URL.createObjectURL(file), im = new Image();
+    im.onload = () => {
+      let q = 0.82, max = 1600, out = '';
+      for (let k = 0; k < 4; k++) {
+        const sc = Math.min(1, max / Math.max(im.naturalWidth, im.naturalHeight));
+        const c = document.createElement('canvas'); c.width = Math.round(im.naturalWidth * sc); c.height = Math.round(im.naturalHeight * sc);
+        const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height);
+        out = c.toDataURL('image/jpeg', q);
+        if (out.length <= 1300000) break;
+        q -= 0.12; max = Math.round(max * 0.8);
+      }
+      URL.revokeObjectURL(url); out.length <= 1300000 ? res(out) : rej(new Error('size'));
+    };
+    im.onerror = () => { URL.revokeObjectURL(url); rej(new Error('read')); };
+    im.src = url;
+  });
+}
+async function takeImage(files) {
+  const list = [...(files || [])]; if (!list.length) return;
+  $('#qErr').innerHTML = '';
+  const f = list[0];
+  if (!/^image\//.test(f.type)) return $('#qErr').innerHTML = '<div class="msg err">이미지 파일(JPG·PNG 등)만 첨부할 수 있습니다. PDF·한글·엑셀 등 문서 파일은 첨부할 수 없어요.</div>';
+  try { S.img.data = await shrinkImage(f); S.img.changed = true; drawImg(); }
+  catch (err) { return $('#qErr').innerHTML = '<div class="msg err">이 이미지를 불러오지 못했습니다. 다른 이미지로 시도해 주세요.</div>'; }
+  if (list.length > 1) $('#qErr').innerHTML = '<div class="msg warn">이미지는 1장만 첨부됩니다. 첫 번째 이미지만 올렸어요.</div>';
+}
+$('#qImg').onchange = async e => { await takeImage(e.target.files); e.target.value = ''; };
+['dragenter', 'dragover'].forEach(t => $('#qDrop').addEventListener(t, e => { e.preventDefault(); $('#qDrop').classList.add('over'); }));
+['dragleave', 'drop'].forEach(t => $('#qDrop').addEventListener(t, e => { e.preventDefault(); $('#qDrop').classList.remove('over'); }));
+$('#qDrop').addEventListener('drop', e => takeImage(e.dataTransfer && e.dataTransfer.files));
+// 질문 창이 열려 있을 때 Ctrl+V 로 캡처 이미지 붙여넣기 (글자 붙여넣기는 그대로)
+document.addEventListener('paste', e => {
+  if ($('#mQ').classList.contains('hidden')) return;
+  const imgs = [...((e.clipboardData && e.clipboardData.items) || [])].filter(i => i.kind === 'file' && /^image\//.test(i.type)).map(i => i.getAsFile());
+  if (imgs.length) { e.preventDefault(); takeImage(imgs); }
+});
 $('#qSave').onclick = async () => {
   const q = $('#qText').value.trim();
   if (!q) return $('#qErr').innerHTML = '<div class="msg err">상담받고 싶은 내용을 간단하게라도 적어 주세요.</div>';
   $('#qSave').disabled = true;
   const r = await post({ action: 'c_question', ...S.who, id: S.cme.booking.id, question: q, companions: qc });
   $('#qSave').disabled = false;
-  if (!r.ok) return $('#qErr').innerHTML = `<div class="msg err">${CERR[r.error] || esc(r.error)}</div>`;
-  S.cme.booking = r.booking; $('#mQ').classList.add('hidden'); renderConsult();
+  if (!r.ok) { return $('#qErr').innerHTML = `<div class="msg err">${CERR[r.error] || esc(r.error)}</div>`; }
+  S.cme.booking = r.booking;
+  if (S.img.changed) {                                   // 사진 올리기 / 빼기
+    $('#qSave').disabled = true; $('#qSave').textContent = '이미지 올리는 중…';
+    const ir = await post(S.img.data ? { action: 'c_image_put', ...S.who, id: r.booking.id, data: S.img.data } : { action: 'c_image_del', ...S.who, id: r.booking.id });
+    $('#qSave').disabled = false; $('#qSave').textContent = '제출하기';
+    if (!ir.ok) return $('#qErr').innerHTML = `<div class="msg err">질문은 저장했지만 이미지를 올리지 못했습니다${ir.error === 'imageSize' ? ' (이미지가 너무 큽니다)' : ''}. 다시 시도해 주세요.</div>`;
+    S.cme.booking = ir.booking;
+  }
+  $('#mQ').classList.add('hidden'); renderConsult();
   popup({ ico: '✅', title: '제출되었습니다', body: '<p>전문가가 미리 검토하여 상담을 준비하겠습니다.<br>상담 시작 <b>5분 전</b>까지 대면 상담 데스크에 도착해 주세요.</p>' });
 };
 $('#qLater').onclick = async () => {
