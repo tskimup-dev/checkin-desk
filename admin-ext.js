@@ -39,6 +39,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   .x-modal .modal-card input,.x-modal .modal-card select{font-size:16px;letter-spacing:normal;text-align:left}
   #xmBtns{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-top:16px}
   #xmBtns button{white-space:nowrap;flex:0 0 auto}
+  .x-form{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px} @media (max-width:640px){.x-form{grid-template-columns:1fr}}
   .x-next{margin-top:10px;background:#fff7e6;border:1px solid #f0c36b;border-radius:10px;padding:8px 10px;font-size:14px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
   .x-next button{margin-left:auto}
   .x-done{background:var(--ok);border-color:var(--ok);color:#fff;font-weight:600} .x-ns{background:#fff;border-color:#f3c2bd;color:var(--err);font-weight:600}
@@ -55,7 +56,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 </style>`);
 document.querySelector('main').insertAdjacentHTML('beforeend', `
   <section id="view-reg" class="view hidden"><div class="card"><h1>설명회 신청 현황</h1>
-    <div class="x-tabs" id="regTabs"><button type="button" data-rt="board" class="active">접수 현황</button><button type="button" data-rt="people">신청자 현황</button>
+    <div class="x-tabs" id="regTabs"><button type="button" data-rt="board" class="active">접수 현황</button><button type="button" data-rt="people">신청자 현황</button><button type="button" data-rt="setup">회차 관리</button>
       <span style="flex:1"></span><span class="muted" style="font-size:13px;align-self:center" id="regAt"></span><button type="button" id="regRefresh" class="small">새로고침</button></div>
     <div id="regBody"><p class="muted">불러오는 중…</p></div></div></section>
   <section id="view-consult" class="view hidden"><div class="card"><h1>1:1 맞춤 상담 현황 <span class="muted" id="cWho" style="font-size:16px;font-weight:400"></span></h1>
@@ -122,6 +123,7 @@ function renderReg() {
   const r = X.reg; if (!r) return;
   document.querySelectorAll('[data-rt]').forEach(b => b.classList.toggle('active', b.dataset.rt === X.regTab));
   const sName = id => (r.sessions.find(s => s.id === id) || {}).name || id;
+  if (X.regTab === 'setup') return renderRegSetup();
   if (X.regTab === 'board') {
     const tot = k => r.sessions.reduce((n, s) => n + (s[k] || 0), 0);
     const canceled = r.apps.filter(a => a['상태'] === 'CANCELED').length;
@@ -143,7 +145,7 @@ function renderReg() {
           <div class="mt" style="margin-top:8px">접수 ${esc(dt(s.openAt))} ~ ${esc(dt(s.closeAt))}</div>
           <div style="margin-top:10px"><button type="button" class="small" data-goto-sess="${esc(s.id)}">신청자 보기</button></div></div>`;
       }).join('')}</div>
-      <p class="muted" style="font-size:13px;margin-top:12px">정원·접수 기간·운영 상태는 수퍼베이스 <b>Table Editor → app → sessions</b>에서 바꿀 수 있습니다. (대기 정원은 wait_cap, 기본 20명)</p>`;
+      <p class="muted" style="font-size:13px;margin-top:12px">정원·접수 기간·운영 상태는 <b>회차 관리</b> 탭에서 바꿀 수 있습니다.</p>`;
     return;
   }
   // 신청자 현황
@@ -463,6 +465,124 @@ async function consultCsv() {
     ({ self: '신청자', auto: '자동' })[r.cancelBy] || r.cancelBy || '', r.cancelReason || '', (r.history || []).map(h => `${h.from}→${h.to}`).join(', ')]);
   download(`상담${X.expert ? '_' + X.expert.name : ''}_${d.name || ''}_${d.date || ''}.csv`, '﻿' + [head, ...rows].map(r => r.map(csvCell).join(',')).join('\r\n'), 'text/csv;charset=utf-8');
 }
+
+/* ---------- 회차 관리 · 1:1 맞춤 상담 일정 (관리자) ---------- */
+const dtLocal = ms => { if (!ms) return ''; const t = new Date(ms + 9 * 3600e3), p = n => String(n).padStart(2, '0');
+  return `${t.getUTCFullYear()}-${p(t.getUTCMonth() + 1)}-${p(t.getUTCDate())}T${p(t.getUTCHours())}:${p(t.getUTCMinutes())}`; };
+const dtText = ms => ms ? dtLocal(ms).replace('T', ' ') : '-';
+function renderRegSetup() {
+  const r = X.reg, days = r.days || [];
+  $('#regBody').innerHTML = `
+    <div class="toolbar" style="margin-bottom:8px"><h2 style="margin:0;font-size:19px">설명회 회차</h2><span style="flex:1"></span>
+      <button type="button" class="small primary" data-sess-edit="">+ 회차 추가</button></div>
+    <p class="muted" style="margin:0 0 10px;font-size:14px">여기서 정한 일시·장소가 신청 페이지와 참석 확인증에 그대로 쓰입니다. 접수 시작~마감 사이, 행사 5일 전까지만 온라인 신청을 받습니다. <b>마감</b>으로 바꾸면 신청 페이지에서 바로 닫힙니다.</p>
+    <div class="table-wrap" style="max-height:none"><table><thead><tr><th>회차ID</th><th>회차명</th><th>행사 일시</th><th>장소</th><th>정원</th><th>대기</th><th>접수 기간</th><th>상태</th><th>신청</th><th></th></tr></thead><tbody>
+    ${r.sessions.map(x => `<tr><td class="nw"><b>${esc(x.id)}</b></td><td class="nw"><b>${esc(x.name)}</b></td><td class="nw">${esc(dtText(x.at))}</td><td>${esc(x.place)}</td>
+      <td class="nw">${x.cap}명</td><td class="nw">${x.waitCap}명</td><td style="font-size:13px">${esc(dtText(x.openAt))}<br>~ ${esc(dtText(x.closeAt))}</td>
+      <td class="nw">${x.status === 'OPEN' ? `<span class="pill ${(PH[x.phase] || [])[1] || 'no'}">${(PH[x.phase] || [x.phase])[0]}</span>` : '<span class="pill no">마감(수동)</span>'}</td>
+      <td class="nw">확정 ${x.applied} · 대기 ${x.waiting}</td><td><button type="button" class="small" data-sess-edit="${esc(x.id)}">수정</button></td></tr>`).join('')
+      || '<tr><td colspan="10" class="empty">회차가 없습니다. [+ 회차 추가]로 만들어 주세요.</td></tr>'}</tbody></table></div>
+    <div class="toolbar" style="margin:22px 0 8px"><h2 style="margin:0;font-size:19px">1:1 맞춤 상담 일정</h2><span style="flex:1"></span>
+      <button type="button" class="small primary" data-day-edit="">+ 상담 일정 추가</button></div>
+    <p class="muted" style="margin:0 0 10px;font-size:14px">대상 회차에 참석 확정된 분만 그날 상담을 신청할 수 있습니다. 시간대(09:00~16:30, 점심 제외 30분 단위)와 연구비 컨설턴트 수에 따라 정원이 정해집니다.</p>
+    <div class="table-wrap" style="max-height:none"><table><thead><tr><th>일정ID</th><th>일정명</th><th>날짜</th><th>장소</th><th>대상 회차</th><th>신청 시작</th><th>사용</th><th>상담 신청</th><th></th></tr></thead><tbody>
+    ${days.map(d => `<tr><td class="nw"><b>${esc(d.id)}</b></td><td class="nw">${esc(d.name)}</td><td class="nw">${esc(d.date)}</td><td>${esc(d.place)}</td>
+      <td class="nw">${esc(String(d.sessions).split(',').map(id => (r.sessions.find(x => x.id === id) || {}).name || id).join(', '))}</td>
+      <td class="nw">${esc(dtText(d.openAt))}</td><td>${d.use ? '<span class="pill ok">사용</span>' : '<span class="pill no">안 씀</span>'}</td>
+      <td class="nw">${d.count}건</td><td><button type="button" class="small" data-day-edit="${esc(d.id)}">수정</button></td></tr>`).join('')
+      || '<tr><td colspan="9" class="empty">상담 일정이 없습니다.</td></tr>'}</tbody></table></div>`;
+}
+async function editSession(id) {
+  const r = X.reg, x = r.sessions.find(s => s.id === id), isNew = !x;
+  const nextId = 'S' + String(Math.max(0, ...r.sessions.map(s => +(String(s.id).match(/\d+/) || [0])[0])) + 1).padStart(3, '0');
+  const f = x || { id: nextId, name: '', at: 0, place: '', cap: 100, waitCap: 20, openAt: 0, closeAt: 0, status: 'OPEN' };
+  const body = `<div class="x-form">
+    <label class="form-label">회차ID<input id="seId" value="${esc(f.id)}" ${isNew ? '' : 'readonly style="background:#f4f5f7"'}></label>
+    <label class="form-label">회차명<input id="seName" value="${esc(f.name)}" placeholder="예: 대전 1차"></label>
+    <label class="form-label">행사 일시<input id="seAt" type="datetime-local" value="${dtLocal(f.at)}"></label>
+    <label class="form-label">장소<input id="sePlace" value="${esc(f.place)}" placeholder="예: KTX 대전역 우암홀"></label>
+    <label class="form-label">정원 (명)<input id="seCap" type="number" min="0" value="${f.cap}"></label>
+    <label class="form-label">대기 정원 (명)<input id="seWait" type="number" min="0" value="${f.waitCap}"></label>
+    <label class="form-label">접수 시작<input id="seOpen" type="datetime-local" value="${dtLocal(f.openAt)}"></label>
+    <label class="form-label">접수 마감<input id="seClose" type="datetime-local" value="${dtLocal(f.closeAt)}"></label>
+    <label class="form-label">상태<select id="seStatus"><option value="OPEN" ${f.status === 'OPEN' ? 'selected' : ''}>접수 진행 (기간·정원에 따라 자동)</option>
+      <option value="CLOSED" ${f.status !== 'OPEN' ? 'selected' : ''}>마감 (신청 페이지에서 닫힘)</option></select></label></div>
+    ${x && x.applied > x.cap ? '' : ''}${x ? `<p class="muted" style="font-size:13px;margin:10px 0 0">지금 참석 확정 ${x.applied}명 · 대기 ${x.waiting}명. 정원을 줄여도 이미 확정된 분은 그대로이며, 대기자는 [접수 현황]에서 직접 승인합니다.</p>` : ''}
+    <div id="seMsg"></div>`;
+  let vals = null;
+  const btns = [{ label: '닫기', value: false }];
+  if (x && !x.applied && !x.waiting) btns.push({ label: '회차 삭제', cls: 'danger', value: 'del' });
+  btns.push({ label: '저장', cls: 'primary', value: () => { vals = { id: $('#seId').value.trim().toUpperCase(), name: $('#seName').value.trim(), at: $('#seAt').value,
+    place: $('#sePlace').value.trim(), cap: $('#seCap').value.trim(), waitCap: $('#seWait').value.trim(), openAt: $('#seOpen').value, closeAt: $('#seClose').value,
+    status: $('#seStatus').value }; return true; } });
+  let v = await modal(isNew ? '회차 추가' : `${x.name} 회차 수정`, body, btns);
+  if (typeof v === 'function') v();
+  if (!v) return;
+  if (v === 'del') {
+    if (!confirm(`${x.name}(${x.id}) 회차를 삭제합니다.`) || !await askPin('회차를 삭제하려면 관리자 비밀번호를 입력하세요.', true)) return;
+    const res = await call({ action: 'r_admin_session_del', id: x.id });
+    if (!res.ok) alert(res.error === 'inUse' ? `신청 내역 ${res.count}건이 있어 삭제할 수 없습니다. 상태를 '마감'으로 바꿔 주세요.` : errText(res));
+    return loadReg();
+  }
+  if (!vals) return;
+  const bad = !/^[A-Z0-9_-]{1,20}$/.test(vals.id) ? '회차ID는 영문 대문자·숫자로 적어 주세요. (예: S005)'
+    : isNew && r.sessions.some(s => s.id === vals.id) ? '이미 있는 회차ID입니다.'
+    : !vals.name ? '회차명을 적어 주세요.' : !vals.at ? '행사 일시를 정해 주세요.'
+    : !/^\d+$/.test(vals.cap) || !/^\d+$/.test(vals.waitCap || '0') ? '정원과 대기 정원은 숫자로 적어 주세요.'
+    : vals.openAt && vals.closeAt && vals.closeAt <= vals.openAt ? '접수 마감이 접수 시작보다 뒤여야 합니다.' : '';
+  if (bad) { alert(bad); return editSession(id); }
+  if (!await askPin(`${vals.name} 회차를 ${isNew ? '추가' : '수정'}하려면 관리자 비밀번호를 입력하세요.`, true)) return;
+  const res = await call({ action: 'r_admin_session_save', ...vals });
+  if (!res.ok) { alert({ period: '접수 마감이 접수 시작보다 뒤여야 합니다.', cap: '정원은 숫자로 적어 주세요.', input: '회차명과 행사 일시를 확인해 주세요.' }[res.error] || errText(res)); return editSession(id); }
+  await loadReg();
+  if (typeof syncTick === 'function') { state.lastFull = 0; syncTick(true); }     // 데스크 회차 목록·확인증 문구도 갱신
+}
+async function editDay(id) {
+  const r = X.reg, d = (r.days || []).find(x => x.id === id), isNew = !d;
+  const nextId = 'C' + (Math.max(0, ...(r.days || []).map(x => +(String(x.id).match(/\d+/) || [0])[0])) + 1);
+  const f = d || { id: nextId, name: '', date: '', place: '', sessions: '', openAt: 0, use: true };
+  const chosen = String(f.sessions || '').split(',');
+  const body = `<div class="x-form">
+    <label class="form-label">일정ID<input id="deId" value="${esc(f.id)}" ${isNew ? '' : 'readonly style="background:#f4f5f7"'}></label>
+    <label class="form-label">일정명<input id="deName" value="${esc(f.name)}" placeholder="예: 대전"></label>
+    <label class="form-label">날짜<input id="deDate" type="date" value="${esc(f.date)}"></label>
+    <label class="form-label">장소<input id="dePlace" value="${esc(f.place)}" placeholder="예: KTX 대전역 상담실"></label>
+    <label class="form-label">신청 시작<input id="deOpen" type="datetime-local" value="${dtLocal(f.openAt)}"></label>
+    <label class="form-label">사용<select id="deUse"><option value="1" ${f.use ? 'selected' : ''}>사용</option><option value="0" ${f.use ? '' : 'selected'}>안 씀 (신청 페이지에서 숨김)</option></select></label></div>
+    <div class="form-label" style="margin-top:12px">대상 회차 (이 회차 참석 확정자만 신청 가능)</div>
+    <div style="display:flex;flex-wrap:wrap;gap:8px 16px;margin-top:6px">${r.sessions.map(x => `<label style="display:flex;gap:6px;align-items:center;font-weight:400">
+      <input type="checkbox" class="deSess" value="${esc(x.id)}" ${chosen.includes(x.id) ? 'checked' : ''} style="width:auto">${esc(x.name)} <span class="muted">(${esc(dtText(x.at).slice(0, 10))})</span></label>`).join('')}</div>`;
+  let vals = null;
+  const btns = [{ label: '닫기', value: false }];
+  if (d && !d.count) btns.push({ label: '일정 삭제', cls: 'danger', value: 'del' });
+  btns.push({ label: '저장', cls: 'primary', value: () => { vals = { id: $('#deId').value.trim().toUpperCase(), name: $('#deName').value.trim(), date: $('#deDate').value,
+    place: $('#dePlace').value.trim(), openAt: $('#deOpen').value, use: $('#deUse').value === '1',
+    sessions: [...document.querySelectorAll('.deSess:checked')].map(c => c.value).join(',') }; return true; } });
+  const v = await modal(isNew ? '1:1 맞춤 상담 일정 추가' : `${d.name || d.id} 상담 일정 수정`, body, btns);
+  if (typeof v === 'function') v();
+  if (!v) return;
+  if (v === 'del') {
+    if (!confirm(`${d.name || d.id} 상담 일정을 삭제합니다.`) || !await askPin('상담 일정을 삭제하려면 관리자 비밀번호를 입력하세요.', true)) return;
+    const res = await call({ action: 'c_admin_day_del', id: d.id });
+    if (!res.ok) alert(res.error === 'inUse' ? `상담 신청 ${res.count}건이 있어 삭제할 수 없습니다. '안 씀'으로 바꿔 주세요.` : errText(res));
+    return loadReg();
+  }
+  if (!vals) return;
+  const bad = !/^[A-Z0-9_-]{1,20}$/.test(vals.id) ? '일정ID는 영문 대문자·숫자로 적어 주세요. (예: C4)'
+    : isNew && (r.days || []).some(x => x.id === vals.id) ? '이미 있는 일정ID입니다.'
+    : !vals.date ? '날짜를 정해 주세요.' : !vals.sessions ? '대상 회차를 하나 이상 고르세요.' : '';
+  if (bad) { alert(bad); return editDay(id); }
+  if (!await askPin('상담 일정을 저장하려면 관리자 비밀번호를 입력하세요.', true)) return;
+  const res = await call({ action: 'c_admin_day_save', ...vals });
+  if (!res.ok) { alert(errText(res)); return editDay(id); }
+  X.cinfo = null;
+  await loadReg();
+  if (typeof syncTick === 'function') { state.lastFull = 0; syncTick(true); }
+}
+document.addEventListener('click', e => {
+  const a = e.target.closest('[data-sess-edit]'); if (a) return editSession(a.dataset.sessEdit);
+  const b = e.target.closest('[data-day-edit]'); if (b) return editDay(b.dataset.dayEdit);
+});
 
 /* ---------- 연구비 컨설턴트 관리 (관리자) · 본인 비밀번호 변경 ---------- */
 async function manageExperts(msg) {

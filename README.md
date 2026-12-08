@@ -13,4 +13,4 @@
 3. **Project Settings → API**의 Project URL과 anon(public) 키를 `config.js`에 넣기 (service_role 키는 절대 넣지 않음)
 4. 관리데스크를 열고 관리자 비밀키 입력 → 설정에서 예전 CSV 자료 올리기, 1:1 맞춤 상담 → [컨설턴트 관리]에서 비밀번호 정하기
 
-회차(`app.sessions`)와 상담 일정(`app.consult_days`)은 Table Editor에서 고칩니다.
+회차와 1:1 맞춤 상담 일정은 관리데스크 **신청 현황 → 회차 관리**에서 추가·수정합니다.

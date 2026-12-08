@@ -8,6 +8,7 @@
 --  · 맨 아래 [처음 한 번만] 부분에서 관리자 비밀키를 정해 주세요.
 -- =====================================================================
 
+set check_function_bodies = off;          -- 함수끼리 서로 부르는 순서와 상관없이 만들기
 create extension if not exists pgcrypto with schema extensions;
 create schema if not exists app;
 revoke all on schema app from public;
@@ -344,7 +345,7 @@ create or replace function app.r_find(no text) returns jsonb language sql stable
     (select jsonb_build_object('kind', 'waiting', 'receiptNo', receipt_no, 'session', session_id, 'status', status) from app.waitlist where receipt_no = no)) $$;
 
 create or replace function app.r_admin_list(now_ms bigint) returns jsonb language sql stable as $$
-  select jsonb_build_object('ok', true, 'now', now_ms, 'sessions', app.r_sessions(now_ms),
+  select jsonb_build_object('ok', true, 'now', now_ms, 'sessions', app.r_sessions(now_ms), 'days', app.c_days_all(),
     'apps', (select coalesce(jsonb_agg(jsonb_build_object('접수번호', receipt_no, '신청일시', app.txt(applied_at), '회차ID', session_id, '과제번호', project_no,
         '성명', name, '휴대폰번호', phone, '이메일주소', email, '상태', status, '취소일시', app.txt(canceled_at), '개인정보동의', consent,
         '동의일시', app.txt(consent_at), '연구개발기관명', org, '전문기관', agency) order by applied_at), '[]') from app.applications),
@@ -375,6 +376,56 @@ begin
   update app.applications set session_id = t->>'id' where receipt_no = x->>'receiptNo';
   perform app.r_log(x->>'receiptNo', 'SESSION_CHANGE', x->>'session', t->>'id', '관리자', p->>'memo');
   return jsonb_build_object('ok', true);
+end $$;
+
+-- 회차 관리 (관리자): 추가·수정, 신청 내역이 없는 회차만 삭제
+create or replace function app.r_admin_session(p jsonb, now_ms bigint) returns jsonb language plpgsql as $$
+declare v_id text := upper(trim(coalesce(p->>'id', ''))); v_at timestamptz; v_open timestamptz; v_close timestamptz; n int;
+begin
+  if v_id !~ '^[A-Z0-9_-]{1,20}$' then return app.err('id'); end if;
+  if p->>'action' = 'r_admin_session_del' then
+    select (select count(*) from app.applications where session_id = v_id) + (select count(*) from app.waitlist where session_id = v_id) into n;
+    if n > 0 then return jsonb_build_object('ok', false, 'error', 'inUse', 'count', n); end if;
+    delete from app.sessions where id = v_id;
+    return jsonb_build_object('ok', true);
+  end if;
+  v_at := app.parse_dt(p->>'at'); v_open := app.parse_dt(p->>'openAt'); v_close := app.parse_dt(p->>'closeAt');
+  if trim(coalesce(p->>'name', '')) = '' or v_at is null then return app.err('input'); end if;
+  if coalesce(p->>'cap', '') !~ '^\d{1,5}$' or coalesce(p->>'waitCap', '0') !~ '^\d{1,5}$' then return app.err('cap'); end if;
+  if v_open is not null and v_close is not null and v_close <= v_open then return app.err('period'); end if;
+  insert into app.sessions (id, name, at, place, cap, wait_cap, open_at, close_at, status)
+  values (v_id, trim(p->>'name'), v_at, trim(coalesce(p->>'place', '')), (p->>'cap')::int, coalesce(nullif(p->>'waitCap', ''), '0')::int,
+          v_open, v_close, case when upper(coalesce(p->>'status', 'OPEN')) = 'CLOSED' then 'CLOSED' else 'OPEN' end)
+  on conflict (id) do update set name = excluded.name, at = excluded.at, place = excluded.place, cap = excluded.cap, wait_cap = excluded.wait_cap,
+    open_at = excluded.open_at, close_at = excluded.close_at, status = excluded.status;
+  perform app.r_log(v_id, 'SESSION_SAVE', '', trim(p->>'name') || ' / 정원 ' || (p->>'cap') || ' / 대기 ' || coalesce(nullif(p->>'waitCap', ''), '0'), '관리자', '');
+  return jsonb_build_object('ok', true);
+end $$;
+
+-- 1:1 맞춤 상담 일정 관리 (관리자): 추가·수정, 상담 신청이 없는 일정만 삭제
+create or replace function app.c_days_all() returns jsonb language sql stable as $$
+  select coalesce(jsonb_agg(jsonb_build_object('id', id, 'name', name, 'date', to_char(date, 'YYYY-MM-DD'), 'place', place, 'sessions', sessions,
+    'openAt', app.ts_ms(open_at), 'use', use,
+    'count', (select count(*) from app.docs d where d.kind = 'consults' and not d.deleted and d.data->>'day' = c.id and app.c_holds(d.data)))
+    order by date, id), '[]') from app.consult_days c $$;
+create or replace function app.c_admin_day(p jsonb) returns jsonb language plpgsql as $$
+declare v_id text := upper(trim(coalesce(p->>'id', ''))); v_date date; n int; v_sess text;
+begin
+  if v_id !~ '^[A-Z0-9_-]{1,20}$' then return app.err('id'); end if;
+  if p->>'action' = 'c_admin_day_del' then
+    select count(*) into n from app.docs where kind = 'consults' and not deleted and data->>'day' = v_id;
+    if n > 0 then return jsonb_build_object('ok', false, 'error', 'inUse', 'count', n); end if;
+    delete from app.consult_days where id = v_id;
+    return jsonb_build_object('ok', true, 'days', app.c_days_all());
+  end if;
+  begin v_date := (p->>'date')::date; exception when others then return app.err('input'); end;
+  v_sess := (select string_agg(x, ',' order by x) from unnest(regexp_split_to_array(upper(coalesce(p->>'sessions', '')), '[^A-Z0-9_-]+')) x where x <> '');
+  if v_date is null or coalesce(v_sess, '') = '' then return app.err('input'); end if;
+  insert into app.consult_days (id, name, date, place, sessions, open_at, use)
+  values (v_id, trim(coalesce(p->>'name', '')), v_date, trim(coalesce(p->>'place', '')), v_sess, app.parse_dt(p->>'openAt'), coalesce((p->>'use')::boolean, true))
+  on conflict (id) do update set name = excluded.name, date = excluded.date, place = excluded.place, sessions = excluded.sessions,
+    open_at = excluded.open_at, use = excluded.use;
+  return jsonb_build_object('ok', true, 'days', app.c_days_all());
 end $$;
 
 -- 예전 구글 시트 명단 가져오기 (관리자): kind = apps | waits | projects | project_orgs | sessions, rows = [{열이름: 값}]
@@ -736,7 +787,7 @@ begin
   select data || jsonb_build_object('updatedAt', updated_at) into s from app.docs where kind = 'settings' and id = 'settings' and updated_at > since;
   if s is not null then o := o || jsonb_build_object('settings', s); end if;
   if coalesce(p->>'full', '') in ('1', 'true') then
-    o := o || jsonb_build_object('consultDays', app.c_days(),
+    o := o || jsonb_build_object('consultDays', app.c_days(), 'sessions', app.r_sessions(now_ms),
       'applicants', (select coalesce(jsonb_agg(jsonb_build_object('receiptNo', receipt_no, 'name', name, 'sessionText', session_id, 'projectNo', project_no,
           'org', org, 'specOrg', agency, 'phone', phone, 'email', email, 'status', status) order by applied_at), '[]') from app.applications),
       'waitlist', (select coalesce(jsonb_agg(jsonb_build_object('receiptNo', receipt_no, 'name', name, 'sessionText', session_id, 'projectNo', project_no,
@@ -840,6 +891,8 @@ begin
     return jsonb_build_object('ok', true);
   elsif act = 'r_admin_import' then return app.r_admin_import(p);
   elsif act in ('c_admin_experts', 'c_admin_expert_save') then return app.c_admin_experts(p);
+  elsif act in ('r_admin_session_save', 'r_admin_session_del') then return app.r_admin_session(p, now_ms);
+  elsif act in ('c_admin_day_save', 'c_admin_day_del') then return app.c_admin_day(p);
   end if;
   return app.err('action');
 end $$;

@@ -567,7 +567,8 @@
 <script src="qr.js"></script>
 <script src="config.js"></script>
 <script>
-/* ===================== 회차 정의 (필요하면 여기만 수정) ===================== */
+/* ===================== 회차 정의 =====================
+   서버 연동 중에는 서버의 회차 목록(신청 현황 → 회차 관리)으로 자동으로 바뀝니다. 아래는 서버 없이 쓸 때의 기본값. */
 const SESSIONS = [
   { code: 'S001', name: '대전 1차' },
   { code: 'S002', name: '대전 2차' },
@@ -672,7 +673,22 @@ const key = (session, no) => `${session}|${no}`;
 const today = () => state.settings.session || '';
 const sessName = code => (SESSIONS.find(s => s.code === code) || {}).name || '';
 const sessLabel = code => code ? `${sessName(code) || code} (${code})` : '회차 미확인';
-const sessionInfo = code => (state.settings.sessionInfo || {})[code] || {};
+// 확인증에 찍히는 회차 일시·장소: 서버 회차 정보가 있으면 그것을, 없으면 설정에 적어 둔 값
+const WEEK = '일월화수목금토';
+function fmtSessAt(ms) {
+  if (!ms) return '';
+  const t = new Date(ms + 9 * 3600e3), p = n => String(n).padStart(2, '0');
+  return `${t.getUTCFullYear()}.${p(t.getUTCMonth() + 1)}.${p(t.getUTCDate())}(${WEEK[t.getUTCDay()]}) ${p(t.getUTCHours())}:${p(t.getUTCMinutes())}`;
+}
+const serverSess = code => (state.settings.serverSessions || []).find(s => s.id === code);
+const sessionInfo = code => { const v = serverSess(code); return v ? { date: fmtSessAt(v.at), place: v.place || '' } : ((state.settings.sessionInfo || {})[code] || {}); };
+// 서버에서 받은 회차 목록으로 교체 (이 기기에만 저장)
+function applyServerSessions(list) {
+  if (!Array.isArray(list) || !list.length) return false;
+  state.settings.serverSessions = list.map(s => ({ id: s.id, name: s.name, at: s.at, place: s.place }));
+  SESSIONS.splice(0, SESSIONS.length, ...list.map(s => ({ code: s.id, name: s.name || s.id })));
+  return true;
+}
 
 // 회차 판별 순서: ① 회차ID 열(S001~S004) ② 회차 열의 글자("대전 1차") ③ 접수번호 안의 S코드
 function detectSession(receiptNo, text) {
@@ -1763,6 +1779,14 @@ function fillSettingsForm() {
   const s = state.settings;
   $('#sEventName').value = s.eventName; $('#sIssuer').value = s.issuer; $('#sDesk').value = s.desk;
   $('#sPinNew').value = '';
+  if (syncOn() && (s.serverSessions || []).length) {        // 서버 회차 정보를 그대로 씀 (여기서는 보기만)
+    $('#sessInfoForm').innerHTML = `<p class="muted" style="margin:4px 0 8px;font-size:14px">서버의 회차 정보를 그대로 씁니다. 바꾸려면 <b>신청 현황 → 회차 관리</b>에서 고치세요.</p>` +
+      SESSIONS.map(x => { const info = sessionInfo(x.code);
+        return `<div class="sess-info"><b>${esc(x.name)} <span class="muted" style="font-weight:400;font-size:13px">${esc(x.code)}</span></b>
+          <input value="${esc(info.date || '')}" readonly style="background:#f4f5f7"><input value="${esc(info.place || '')}" readonly style="background:#f4f5f7"></div>`; }).join('');
+    $('#stampPreview').src = s.stamp || ''; $('#stampPreview').classList.toggle('hidden', !s.stamp);
+    return;
+  }
   $('#sessInfoForm').innerHTML = SESSIONS.map(x => {
     const info = sessionInfo(x.code);
     return `<div class="sess-info"><b>${esc(x.name)} <span class="muted" style="font-weight:400;font-size:13px">${x.code}</span></b>
@@ -1779,12 +1803,10 @@ async function saveSettings() {
     $('#settingsMsg').innerHTML = '<div class="msg err">관리자 비밀번호는 숫자 4자리 이상이어야 합니다.</div>';
     return;
   }
-  const info = {};
+  const info = { ...(state.settings.sessionInfo || {}) };
   SESSIONS.forEach(x => {
-    info[x.code] = {
-      date: $(`[data-info-date="${x.code}"]`).value.trim(),
-      place: $(`[data-info-place="${x.code}"]`).value.trim(),
-    };
+    const d = $(`[data-info-date="${x.code}"]`), pl = $(`[data-info-place="${x.code}"]`);
+    if (d && pl) info[x.code] = { date: d.value.trim(), place: pl.value.trim() };
   });
   Object.assign(state.settings, {
     eventName: $('#sEventName').value.trim(), issuer: $('#sIssuer').value.trim(),
@@ -2029,6 +2051,7 @@ async function pull(fromZero, withApplicants) {
     await DB.set('consults', [...state.consults.values()]).catch(() => {});
   }
   if (r.consultDays) { state.consultDays = r.consultDays; await DB.set('consultDays', r.consultDays).catch(() => {}); }
+  if (r.sessions && applyServerSessions(r.sessions)) await saveSettingsDb().catch(() => {});
   if (r.waitlist) {
     state.waitlist = r.waitlist.map(a => ({ ...a, waitlist: true, session: detectSession(a.receiptNo, a.sessionText) }));
     await DB.set('waitlist', state.waitlist).catch(() => {});
@@ -2266,6 +2289,7 @@ window.addEventListener('resize', () => {
   catch (e) { alert('이 브라우저에서는 데이터를 저장할 수 없습니다. 크롬(Chrome)으로 열어 주세요.'); }
   const saved = await DB.get('settings').catch(() => null);
   state.settings = applyDefaults({ ...DEFAULT_SETTINGS, sessionInfo: {}, ...(saved || {}) });
+  if (state.settings.serverSessions && state.settings.syncKey) applyServerSessions(state.settings.serverSessions);
   state.applicants = (await DB.get('applicants').catch(() => null)) || [];
   state.applicants.forEach(a => { if (a.session === undefined || !SESSIONS.some(s => s.code === a.session)) a.session = detectSession(a.receiptNo, a.sessionText || a.session); });
   ((await DB.all('attend').catch(() => [])) || []).forEach(r => state.attend.set(r.id, r));
