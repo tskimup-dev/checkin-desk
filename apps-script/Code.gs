@@ -41,6 +41,14 @@ const TABLES = {
     idOf: r => r.receiptNo,
     row: r => [r.receiptNo, r.session, r.name, r.org, r.projectNo, r.phone, r.createdAt, r.desk],
   },
+  consults: {                                 // 1:1 상담 신청 (Consult.gs)
+    name: '상담신청',
+    cols: ['id', '상담일정', '시간', '전문가', '성명', '휴대폰번호', '기관', '과제번호', '접수번호', '동행인원', '상담 질문', '상태', '신청시각', '취소시각', '취소자', '취소사유', '경로'],
+    idOf: r => r.id,
+    row: r => [r.id, r.day, r.slot, r.expertName, r.name, r.phone, r.org, r.projectNo, r.receiptNo, r.companions, r.question,
+               r.status === 'active' ? '신청' : '취소', r.createdAtText, r.canceledAtText || '', ({ self: '신청자', auto: '자동' })[r.cancelBy] || r.cancelBy || '', r.cancelReason || '',
+               r.source === 'onsite' ? '현장' : '온라인'],
+  },
   settings: {
     name: '데스크설정',
     cols: ['id'],
@@ -48,12 +56,14 @@ const TABLES = {
     row: () => ['settings'],
   },
 };
-const OWN_TABS = Object.keys(TABLES).map(k => TABLES[k].name);
+const OWN_TABS = Object.keys(TABLES).map(k => TABLES[k].name).concat(['상담설정', '상담전문가']);   // 명단 탭으로 착각하지 않게
 
 /* ---------- 웹 앱 진입점 ---------- */
 function doGet(e) {
   const p = (e && e.parameter) || {};
   if (p.action === 'cert') return out(certFor_(p.id, p.tk));   // 참석자 휴대폰 확인증 (비밀키 대신 기록별 열쇠로 확인)
+  if (String(p.action || '').indexOf('c_') === 0) return out(consultGet_(p));   // 1:1 상담 (Consult.gs)
+  if (String(p.action || '').indexOf('r_') === 0) return out(regGet_(p));       // 설명회 신청 (Register.gs)
   if (p.key !== API_KEY) return out({ ok: false, error: 'key' });
   if (p.action !== 'pull') return out({ ok: false, error: 'action' });
   const since = Number(p.since || 0);
@@ -62,17 +72,23 @@ function doGet(e) {
     attend: pullTable('attend', since),
     approvals: pullTable('approvals', since),
     walkins: pullTable('walkins', since),
+    consults: pullTable('consults', since),   // 1:1 상담 신청 → 접수 시 상담 시간 안내
   };
   const s = pullTable('settings', since)[0];
   if (s) o.settings = s;
   o.resetAt = getResetAt();
-  if (p.full === '1') { o.applicants = readApplicants(); o.waitlist = readWaitlist(); }
+  if (p.full === '1') {
+    o.applicants = readApplicants(); o.waitlist = readWaitlist();
+    if (typeof consultDays_ === 'function') o.consultDays = consultDays_();
+  }
   return out(o);
 }
 
 function doPost(e) {
   let b;
   try { b = JSON.parse(e.postData.contents); } catch (err) { return out({ ok: false, error: 'bad request' }); }
+  if (String(b.action || '').indexOf('c_') === 0) return out(consultPost_(b));   // 1:1 상담: 자체 확인(성명+휴대폰 / 전문가 비밀번호)
+  if (String(b.action || '').indexOf('r_') === 0) return out(regPost_(b));       // 설명회 신청: 자체 확인(성명+휴대폰 / 관리자 비밀키)
   if (b.key !== API_KEY) return out({ ok: false, error: 'key' });
 
   const lock = LockService.getScriptLock();
