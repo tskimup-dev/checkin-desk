@@ -259,6 +259,7 @@
         <p class="muted" style="font-size:14px;margin:0" id="cArrive">상담 시작 <b>5분 전</b>까지 대면 상담 데스크에 도착해 주세요.</p>
         <div class="btns" id="cBtns">
           <button type="button" class="primary" id="btnEditQ">상담 질문 작성·수정</button>
+          <button type="button" id="btnCMove" class="hidden">상담 시간 변경</button>
           <button type="button" class="danger" id="btnCCancel">상담 신청 취소</button>
         </div>
       </div>
@@ -285,6 +286,15 @@
   <div style="font-size:15px;font-weight:700;margin-top:6px">함께 오시는 동행 인원 <span class="muted" style="font-weight:400">(본인 제외)</span></div>
   <div class="stepper"><button type="button" id="compMinus">−</button><output id="compN">0</output><button type="button" id="compPlus">+</button><span class="muted">명</span></div>
   <div class="btns"><button type="button" id="bookNo">닫기</button><button type="button" class="primary" id="bookYes">신청하기</button></div>
+</div></div>
+
+<!-- 상담 시간 변경 (당일, 설명회 참석 후) -->
+<div class="modal hidden" id="mMove" role="dialog" aria-modal="true"><div class="mcard">
+  <h3>상담 시간 변경</h3>
+  <p style="font-size:15px">지금 상담 시간은 <b id="mvNow"></b>입니다.<br>바꿀 <b>남은 시간</b>을 눌러 주세요. 선착순으로 바로 바뀝니다.</p>
+  <div class="slots" id="mvSlots"></div>
+  <div id="mvMsg"></div>
+  <div class="btns"><button type="button" id="mvNo">변경하지 않음</button></div>
 </div></div>
 
 <!-- 상담 질문 -->
@@ -667,6 +677,7 @@ function renderConsult() {
     $('#cAt').textContent = bk.createdAtText;
     $('#cQ').innerHTML = bk.question ? `<div class="qbox">${esc(bk.question)}</div>` : '<b style="color:var(--err)">아직 작성하지 않았습니다</b>';
     $('#cBtns').classList.toggle('hidden', done); $('#cArrive').classList.toggle('hidden', done);
+    $('#btnCMove').classList.toggle('hidden', !me.canMove);
   }
   $('#cBoardTitle').textContent = bk ? '상담 시간표 (현재 신청 현황)' : '상담 시간 선택';
   $('#cDayTabs').innerHTML = me.days.length > 1 ? me.days.map(id => { const d = cDay(id) || { name: id };
@@ -762,6 +773,34 @@ $('#qLater').onclick = async () => {
     body: '<p>질문을 제출하지 않고 <b>당일 현장에서 문의하시면 정확한 상담이 어려울 수 있습니다.</b></p><p class="muted">구체적으로 쓰기 어려우시면 간단하게라도 작성해 주세요. 이 페이지에서 언제든 다시 작성할 수 있습니다.</p>' });
   if (!ok) { $('#mQ').classList.add('hidden'); renderConsult(); }
 };
+// 상담 당일, 설명회에 참석(접수)한 분은 남은 시간으로 바로 변경 가능
+function drawMove(msg) {
+  const bk = S.cme.booking, d = cDay(bk.day), b = S.cboard, taken = b.taken[bk.day] || {};
+  const open = b.slots.filter(t => t !== bk.slot && atDay(d.date, t) > now() && b.cap - (taken[t] || 0) > 0);
+  $('#mvSlots').innerHTML = open.map(t => `<button type="button" class="slot open" data-mv="${t}"><b>${t}</b><small>잔여 ${b.cap - (taken[t] || 0)}/${b.cap}</small></button>`).join('')
+    || '<p class="muted">바꿀 수 있는 남은 시간이 없습니다.</p>';
+  $('#mvMsg').innerHTML = msg || '';
+}
+$('#btnCMove').onclick = async () => {
+  await loadConsultBoard();
+  $('#mvNow').textContent = timeKo(S.cme.booking.slot); drawMove();
+  $('#mMove').classList.remove('hidden');
+};
+$('#mvNo').onclick = () => $('#mMove').classList.add('hidden');
+$('#mvSlots').onclick = async e => {
+  const x = e.target.closest('[data-mv]'); if (!x || S.busy) return;
+  S.busy = true; $('#mvSlots').querySelectorAll('button').forEach(z => z.disabled = true);
+  const r = await post({ action: 'c_move', ...S.who, id: S.cme.booking.id, slot: x.dataset.mv });
+  S.busy = false; await loadConsultBoard();
+  if (r.ok) {
+    S.cme.booking = r.booking; $('#mMove').classList.add('hidden'); renderConsult();
+    return popup({ ico: '✅', title: '상담 시간이 변경되었습니다', body: `<p><b>${esc(timeKo(r.booking.slot))}</b> 상담입니다.<br>시작 <b>5분 전</b>까지 대면 상담 데스크에 도착해 주세요.</p>` });
+  }
+  drawMove(`<div class="msg err">${r.error === 'full' ? `${esc(x.dataset.mv)}은(는) 방금 마감되었습니다. 다른 시간을 골라 주세요.`
+    : r.error === 'notAttended' ? '설명회 접수(참석 확인) 후에 변경할 수 있습니다. 접수데스크에 문의해 주세요.'
+    : r.error === 'notToday' ? '상담 당일에만 변경할 수 있습니다.' : (CERR[r.error] || esc(r.error))}</div>`);
+};
+
 $('#btnCCancel').onclick = async () => {
   const bk = S.cme.booking;
   const ok = await popup({ ico: '⚠️', title: '상담 신청을 취소하시겠습니까?', yes: '취소하기', no: '아니요',

@@ -510,8 +510,8 @@
 <div id="consultOfferModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="coTitle">
   <div class="modal-card center" style="max-width:560px;word-break:keep-all">
     <div style="font-size:40px;line-height:1">💬</div>
-    <h2 id="coTitle" style="margin:8px 0 6px">[선택사항] 1:1 맞춤 상담</h2>
-    <p style="margin:0 0 12px;font-size:16px;line-height:1.6"><b id="coWho"></b>, 회계법인 연구비 전문가와 <b>30분 1:1 상담</b>을 원하시면<br>아래 <b>남은 시간</b>을 눌러 바로 신청하세요.</p>
+    <h2 id="coTitle" style="margin:8px 0 6px"></h2>
+    <p id="coText" style="margin:0 0 12px;font-size:16px;line-height:1.6"></p>
     <div id="coSlots" class="co-grid"></div>
     <div id="coMsg"></div>
     <button type="button" id="coNo" style="width:100%;margin-top:14px">상담 신청 안 함</button>
@@ -532,6 +532,7 @@
     <p style="margin:0 0 10px;font-size:17px;line-height:1.6"><b id="cbWhen" style="color:var(--primary)"></b>에<br>1:1 대면 상담이 예정되어 있습니다.</p>
     <p style="margin:0;font-size:16px;line-height:1.6">상담 시작 <b>5분 전(<span id="cbEarly"></span>)</b>까지<br>시간 맞춰 <b>대면 상담 데스크</b>에 도착해 주세요.</p>
     <button type="button" class="primary big" id="consultBookOk" style="width:100%;margin-top:18px">예</button>
+    <button type="button" id="consultBookMove" style="width:100%;margin-top:8px">상담 시간 변경 (남은 시간으로)</button>
   </div>
 </div>
 
@@ -1230,31 +1231,40 @@ function consultWhen(c) {
   return { date: m ? `${+m[2]}월 ${+m[3]}일` : '', time: `${h}시 ${String(mi).padStart(2, '0')}분`,
            early: `${Math.floor(early / 60)}시 ${String(early % 60).padStart(2, '0')}분`, place: d ? d.place : '' };
 }
-// 현장 상담 신청 제안 (선택): 이 회차의 상담 일정에 남은 시간대가 있을 때만
-async function consultOffer(a) {
+// 상담 시간 고르기 창 (현장 신청 제안 · 시간 변경 공용): 이 회차의 상담 일정에서 지나지 않았고 자리가 남은 시간만
+async function consultBoardFor(sess) {
   if (!syncOn() || !navigator.onLine) return null;
-  let b;
   try {
     const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 4000);
-    b = await (await fetch(state.settings.syncUrl + '?action=c_board', { signal: ctl.signal })).json();
+    const b = await (await fetch(state.settings.syncUrl + '?action=c_board', { signal: ctl.signal })).json();
     clearTimeout(tm);
+    if (!b || !b.ok || !b.cap) return null;
+    const day = (b.days || []).find(d => (d.sessions || []).includes(sess));
+    if (!day) return null;
+    state.consultDays = b.days;
+    return { b, day };
   } catch (e) { return null; }
-  if (!b || !b.ok || !b.cap) return null;
-  const day = (b.days || []).find(d => (d.sessions || []).includes(today()));
-  if (!day) return null;
-  const at = t => { const m = String(day.date).match(/(\d{4})\D+(\d{1,2})\D+(\d{1,2})/); const [h, mi] = t.split(':').map(Number); return m ? Date.UTC(+m[1], +m[2] - 1, +m[3], h - 9, mi) : NaN; };
-  const nowS = b.now || Date.now();
-  const open = () => b.slots.filter(t => at(t) > nowS && b.cap - ((b.taken[day.id] || {})[t] || 0) > 0);
-  if (!open().length) return null;
-  state.consultDays = b.days;
+}
+function consultOpenSlots(bd, except) {
+  const { b, day } = bd;
+  const m = String(day.date).match(/(\d{4})\D+(\d{1,2})\D+(\d{1,2})/);
+  const at = t => { const [h, mi] = t.split(':').map(Number); return m ? Date.UTC(+m[1], +m[2] - 1, +m[3], h - 9, mi) : NaN; };
+  return b.slots.filter(t => t !== except && at(t) > (b.now || Date.now()) && b.cap - ((b.taken[day.id] || {})[t] || 0) > 0)
+    .map(t => ({ t, left: b.cap - ((b.taken[day.id] || {})[t] || 0) }));
+}
+// opts: { title, html, noLabel, except, act(slot) → 서버 결과 }
+async function consultSlotPicker(sess, opts) {
+  let bd = await consultBoardFor(sess);
+  if (!bd || !consultOpenSlots(bd, opts.except).length) return opts.quietIfNone ? null : (alert('바꿀 수 있는 남은 상담 시간이 없습니다.'), null);
   return new Promise(res => {
     const m = $('#consultOfferModal');
+    $('#coTitle').textContent = opts.title; $('#coText').innerHTML = opts.html; $('#coNo').textContent = opts.noLabel;
     const draw = msg => {
-      $('#coSlots').innerHTML = open().map(t => `<button type="button" class="co-slot" data-co="${t}"><b>${t}</b><small>잔여 ${b.cap - ((b.taken[day.id] || {})[t] || 0)}</small></button>`).join('')
+      const open = consultOpenSlots(bd, opts.except);
+      $('#coSlots').innerHTML = open.map(x => `<button type="button" class="co-slot" data-co="${x.t}"><b>${x.t}</b><small>잔여 ${x.left}</small></button>`).join('')
         || '<p class="muted">남은 시간대가 없습니다.</p>';
       $('#coMsg').innerHTML = msg || '';
     };
-    $('#coWho').textContent = `${a.name}님`;
     draw();
     m.classList.remove('hidden');
     const close = v => { m.classList.add('hidden'); $('#coSlots').onclick = $('#coNo').onclick = null; res(v); };
@@ -1263,20 +1273,39 @@ async function consultOffer(a) {
       const x = e.target.closest('[data-co]'); if (!x) return;
       $('#coSlots').querySelectorAll('button').forEach(z => z.disabled = true);
       let r;
-      try { r = await api({ action: 'c_staff_book', day: day.id, slot: x.dataset.co, name: a.name, phone: a.phone, org: a.org, projectNo: a.projectNo || '', companions: 0 }); }
-      catch (err) { r = { ok: false, error: err.message }; }
-      if (r.ok) {
+      try { r = await opts.act(bd.day, x.dataset.co); } catch (err) { r = { ok: false, error: err.message }; }
+      if (r.ok || (r.error === 'already' && r.booking)) {
         if (!state.consults) state.consults = new Map();
         state.consults.set(r.booking.id, r.booking);
         return close(r.booking);
       }
-      if (r.error === 'already' && r.booking) return close(r.booking);
-      try { const nb = await (await fetch(state.settings.syncUrl + '?action=c_board')).json(); if (nb.ok) b = nb; } catch (err) {}
-      draw(`<div class="msg err">${r.error === 'full' ? `${x.dataset.co}은(는) 방금 마감되었습니다. 다른 시간을 골라 주세요.` : '신청하지 못했습니다: ' + esc(r.error || '')}</div>`);
+      const nb = await consultBoardFor(sess); if (nb) bd = nb;
+      draw(`<div class="msg err">${r.error === 'full' ? `${x.dataset.co}은(는) 방금 마감되었습니다. 다른 시간을 골라 주세요.` : '처리하지 못했습니다: ' + esc(r.error || '')}</div>`);
     };
   });
 }
-function consultBookingNotice(c) {
+// 현장 상담 신청 제안 (선택)
+function consultOffer(a) {
+  return consultSlotPicker(today(), { quietIfNone: true, title: '[선택사항] 1:1 맞춤 상담', noLabel: '상담 신청 안 함',
+    html: `<b>${esc(a.name)}님</b>, 회계법인 연구비 전문가와 <b>30분 1:1 상담</b>을 원하시면<br>아래 <b>남은 시간</b>을 눌러 바로 신청하세요.`,
+    act: (day, slot) => api({ action: 'c_staff_book', day: day.id, slot, name: a.name, phone: a.phone, org: a.org, projectNo: a.projectNo || '', companions: 0 }) });
+}
+// 상담 시간 변경 (당일, 남은 자리)
+function consultMoveAt(c) {
+  const sess = ((state.consultDays || []).find(d => d.id === c.day) || {}).sessions;
+  return consultSlotPicker((sess && sess.includes(today())) ? today() : (sess || [today()])[0], { except: c.slot, title: '상담 시간 변경',
+    noLabel: '변경하지 않음', html: `지금 상담 시간은 <b>${esc(c.slot)}</b>입니다.<br>바꿀 <b>남은 시간</b>을 눌러 주세요.`,
+    act: (day, slot) => api({ action: 'c_staff_move', id: c.id, slot }) });
+}
+async function consultBookingNotice(c) {
+  for (;;) {
+    const v = await consultBookingNoticeOnce(c);
+    if (v !== 'move') return;
+    const moved = await consultMoveAt(c);
+    if (moved) c = moved;
+  }
+}
+function consultBookingNoticeOnce(c) {
   const w = consultWhen(c);
   $('#cbWhen').textContent = `${w.date} ${w.time}`.trim();
   $('#cbEarly').textContent = w.early;
@@ -1284,7 +1313,8 @@ function consultBookingNotice(c) {
     const m = $('#consultBookModal'), ok = $('#consultBookOk');
     m.classList.remove('hidden');
     setTimeout(() => ok.focus(), 30);
-    ok.onclick = () => { m.classList.add('hidden'); ok.onclick = null; res(); };
+    ok.onclick = () => { m.classList.add('hidden'); ok.onclick = $('#consultBookMove').onclick = null; res('ok'); };
+    $('#consultBookMove').onclick = () => { m.classList.add('hidden'); ok.onclick = $('#consultBookMove').onclick = null; res('move'); };
   });
 }
 // 대면 컨설팅 대상 전문기관
