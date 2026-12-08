@@ -46,7 +46,7 @@ const TABLES = {
     cols: ['id', '상담일정', '시간', '전문가', '성명', '휴대폰번호', '기관', '과제번호', '접수번호', '동행인원', '상담 질문', '상태', '신청시각', '취소시각', '취소자', '취소사유', '경로'],
     idOf: r => r.id,
     row: r => [r.id, r.day, r.slot, r.expertName, r.name, r.phone, r.org, r.projectNo, r.receiptNo, r.companions, r.question,
-               r.status === 'active' ? '신청' : '취소', r.createdAtText, r.canceledAtText || '', ({ self: '신청자', auto: '자동' })[r.cancelBy] || r.cancelBy || '', r.cancelReason || '',
+               r.status === 'active' ? '신청' : r.status === 'done' ? '상담 완료' : '취소', r.createdAtText, r.canceledAtText || '', ({ self: '신청자', auto: '자동' })[r.cancelBy] || r.cancelBy || '', r.cancelReason || '',
                r.source === 'onsite' ? '현장' : '온라인'],
   },
   settings: {
