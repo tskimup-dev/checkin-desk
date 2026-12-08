@@ -3,2146 +3,765 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#1f5fbf">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="접수데스크">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="icon" href="icon-192.png">
-<title>설명회 접수데스크</title>
+<meta name="theme-color" content="#14233d">
+<title>설명회 신청</title>
 <style>
   :root{
     --bg:#f3f5f8; --card:#fff; --line:#e2e6ec; --text:#16202c; --muted:#6b7684;
-    --primary:#1f5fbf; --primary-ink:#fff; --primary-bg:#eaf1fc;
-    --ok:#17794a; --ok-bg:#e6f5ec; --warn:#8a5a00; --warn-bg:#fff4d6; --err:#b42318; --err-bg:#fdecea;
-    --radius:12px;
+    --primary:#1f5fbf; --primary-bg:#eaf1fc; --ok:#17794a; --ok-bg:#e6f5ec;
+    --warn:#8a5a00; --warn-bg:#fff4d6; --err:#b42318; --err-bg:#fdecea; --wait:#5b3fa8; --wait-bg:#f3effd;
+    --navy:#14233d;
   }
   *{box-sizing:border-box}
   html,body{margin:0;background:var(--bg);color:var(--text);
-    font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;font-size:16px;line-height:1.5}
+    font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;font-size:16px;line-height:1.5;word-break:keep-all}
   button,input,textarea,select{font:inherit;color:inherit}
-  button{border:1px solid var(--line);background:#fff;border-radius:10px;padding:10px 16px;cursor:pointer}
-  button:hover{background:#f7f8fa}
-  button.primary{background:var(--primary);border-color:var(--primary);color:var(--primary-ink)}
-  button.primary:hover{filter:brightness(1.07)}
+  button{border:1px solid var(--line);background:#fff;border-radius:10px;padding:11px 16px;cursor:pointer}
+  button.primary{background:var(--primary);border-color:var(--primary);color:#fff;font-weight:600}
   button.danger{color:var(--err);border-color:#f3c2bd}
-  button.big{font-size:20px;padding:14px 28px}
-  button.small{padding:5px 10px;font-size:14px}
   button:disabled{opacity:.55;cursor:default}
-  input,textarea,select{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#fff;width:100%}
-  input:focus,textarea:focus,select:focus{outline:2px solid #b7cdf0;border-color:var(--primary)}
-  .hidden{display:none!important}
-  .muted{color:var(--muted)}
-  .center{text-align:center}
-
-  /* ---------- 상단 고정 메뉴 (틀 고정처럼 스크롤해도 항상 위에) ---------- */
-  header.top{position:sticky;top:0;z-index:30;background:#fff;border-bottom:1px solid var(--line);box-shadow:0 1px 4px rgba(0,0,0,.04);
-    display:flex;align-items:center;gap:12px;padding:10px 20px;padding-top:max(10px,env(safe-area-inset-top));flex-wrap:wrap}
-  .side-brand{min-width:0;max-width:280px}
-  #hdrEvent{font-weight:700;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  #hdrSub{font-size:12px;color:var(--muted)}
-  #sessPill{display:inline-flex;align-items:center;gap:6px;background:var(--primary-bg);border-color:#c6d8f3;color:var(--primary);font-size:13px;padding:7px 12px;white-space:nowrap}
-  #sessPill b{font-size:15px}
-  #sessPill small{font-size:12px;opacity:.8}
-  .stats{font-size:14px;color:var(--muted);white-space:nowrap}
-  .stats b{color:var(--text);font-size:16px}
-  .ico{width:18px;height:18px;flex:none}
-  nav{display:flex;gap:2px;margin-left:auto}
-  nav button{display:flex;align-items:center;gap:6px;border:0;background:transparent;border-radius:8px;padding:8px 12px;font-size:15px;color:#3b4552;white-space:nowrap}
-  nav button:hover{background:#eef0f3}
-  nav button.active{background:var(--primary-bg);color:var(--primary);font-weight:600}
-  .side-foot{display:flex;align-items:center;gap:8px}
-  #btnLock{display:flex;align-items:center;gap:6px;font-size:13px;padding:7px 10px;white-space:nowrap}
-  .badge{display:inline-block;min-width:20px;padding:0 6px;border-radius:999px;background:var(--err);color:#fff;font-size:12px;line-height:20px;text-align:center;margin-left:2px}
-  @media (max-width:760px){
-    header.top{gap:8px;padding:8px 10px;padding-top:max(8px,env(safe-area-inset-top))}
-    .side-brand{flex:1 1 100%;max-width:none}      /* 휴대폰: 1줄 행사명, 2줄 회차·인원·잠금, 3줄 메뉴 */
-    .stats{flex:1 1 100%;order:9;min-width:0;white-space:normal;line-height:1.5}   /* 휴대폰: 인원은 메뉴 위 한 줄(넘치면 줄바꿈) */
-    .side-foot{margin-left:auto}
-    #hdrSub{display:none}
-    .stats{font-size:12px}
-    .stats b{font-size:14px}
-    nav{order:10;width:100%;margin-left:0}
-    nav button{flex:1;justify-content:center;gap:4px;padding:7px 2px;font-size:13px}
-    nav .ico{width:16px;height:16px}
-    .side-foot:not(:has(:not(.hidden))){display:none}
-    #btnLock{font-size:0;gap:0;padding:7px}            /* 휴대폰에서는 자물쇠 아이콘만 */
-  }
-
-  .badge:empty,.badge[data-n="0"]{display:none}
-
-  main{max-width:1440px;margin:24px auto;padding:0 24px}
-  /* 입력·서명 화면은 가운데 적당한 폭으로, 명단·승인 화면은 넓게 */
-  #view-session .card,#view-lookup .card,#view-confirm .card,#view-cert .card,#view-walkin .card{max-width:900px;margin-left:auto;margin-right:auto}
-  #view-setup{max-width:1100px;margin:0 auto}
-  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:24px;margin-bottom:16px}
-  h1{font-size:26px;margin:0 0 6px}
-  h2{font-size:18px;margin:0 0 8px}
-
-  .sess-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin-top:16px}
-  .sess-card{text-align:left;padding:18px;border-radius:14px;border:2px solid var(--line);display:flex;flex-direction:column;gap:4px}
-  .sess-card:hover{border-color:#9dbbe8;background:#fafcff}
-  .sess-card.current{border-color:var(--primary);background:var(--primary-bg)}
-  .sess-name{font-size:24px;font-weight:700}
-  .sess-code{font-size:13px;color:var(--muted);letter-spacing:.05em}
-  .sess-meta{font-size:14px;color:var(--muted);min-height:42px}
-  .sess-count{font-size:15px;font-weight:600;color:var(--primary)}
-
-  .lookup{display:flex;gap:8px;max-width:560px;margin:20px auto 12px}
-  .lookup input{font-size:20px;padding:14px 16px}
-  .lookup button{font-size:18px;white-space:nowrap}
-  .now-sess{display:inline-block;background:var(--primary-bg);color:var(--primary);font-weight:700;border-radius:999px;padding:6px 16px;margin-bottom:8px}
-
-  .msg{margin-top:14px;padding:14px 16px;border-radius:10px;text-align:left}
-  .msg:empty{display:none}
-  .msg.ok{background:var(--ok-bg);color:var(--ok)}
-  .msg.warn{background:var(--warn-bg);color:var(--warn)}
-  .msg.err{background:var(--err-bg);color:var(--err)}
-  .msg .choice{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-top:1px solid rgba(0,0,0,.06)}
-  .msg .choice:first-of-type{border-top:0}
-  .msg .btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
-
-  .who{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:12px}
-  .who .name{font-size:28px;font-weight:700}
-  .who .org{font-size:18px;color:var(--muted)}
-  dl.kv{display:grid;grid-template-columns:120px 1fr;gap:6px 12px;margin:0 0 8px;font-size:15px}
-  dl.kv dt{color:var(--muted)}
-  dl.kv dd{margin:0;font-weight:600;word-break:break-all}
-  .sig-label{margin:18px 0 8px;font-weight:600}
-  .email2{display:flex;align-items:center;gap:6px;margin-top:4px}
-  .email2 input{margin-top:0!important;min-width:0;flex:1}
-  .email2 b{color:var(--text);font-size:17px}
-  .proxy{margin-top:14px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:#fafbfc}
-  .sig-wrap{position:relative;border:2px dashed #b9c2cf;border-radius:12px;background:#fff}
-  #sigPad{display:block;width:100%;aspect-ratio:2/1;touch-action:none;cursor:crosshair}
-  .sig-hint{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#c3c9d2;font-size:28px;pointer-events:none}
-  .actions{display:flex;gap:8px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap}
-
-  .cert-wrap{display:flex;gap:28px;justify-content:center;align-items:center;flex-wrap:wrap}
-  .cert-qr{width:290px}
-  #btnNext{background:var(--ok);border-color:var(--ok);color:#fff}
-  #btnNext:hover{background:#12623b;border-color:#12623b}
-  @media (max-width:760px){
-    .cert-qr{order:-1;width:100%}
-    #certQr{min-height:190px}
-    #certQr img,#certQr canvas{width:190px!important;height:190px!important}
-    /* 휴대폰: '다음 참석자 접수하기'를 화면 아래에 항상 띄움 */
-    #btnNext{position:sticky;bottom:calc(10px + env(safe-area-inset-bottom));z-index:5;width:100%;box-shadow:0 6px 18px rgba(15,23,35,.25)}
-  }
-  #certQr{display:flex;justify-content:center;min-height:260px;align-items:center}
-  #certQr img,#certQr canvas{border:8px solid #fff;border-radius:6px;box-shadow:0 0 0 1px var(--line)}
-  .ok-badge{display:inline-block;background:var(--ok-bg);color:var(--ok);font-weight:700;font-size:20px;padding:10px 18px;border-radius:999px;margin-bottom:16px}
-  #certImg{width:100%;max-width:440px;border:1px solid var(--line);border-radius:6px;background:#fff;min-height:200px}
-
-  .toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
-  .toolbar select{width:auto;min-width:160px;font-weight:600}
-  .toolbar input{max-width:240px;margin-left:auto}
-  .tabs{display:flex;gap:6px}
+  input,textarea,select{width:100%;border:1px solid var(--line);border-radius:10px;padding:12px;background:#fff;margin-top:6px}
+  input:focus,textarea:focus,select:focus{outline:2px solid var(--primary-bg);border-color:var(--primary)}
+  .wrap{max-width:760px;margin:0 auto;padding:0 16px}
+  .hero{background:var(--navy);color:#fff;padding:22px 0 20px;text-align:center}
+  .hero .k{color:#ff8a5b;font-weight:700;font-size:14px}
+  .hero h1{margin:6px 0 4px;font-size:26px;letter-spacing:-.5px}
+  .hero h1 em{font-style:normal;color:#ff8a5b}
+  .hero .s{font-size:13px;opacity:.75}
+  .hero .d{display:inline-block;margin-top:12px;background:rgba(255,255,255,.12);border-radius:999px;padding:6px 16px;font-weight:700;font-size:15px}
+  .title{text-align:center;padding:22px 0 6px}
+  .title .k{color:var(--primary);font-weight:700;font-size:14px}
+  .title h2{margin:6px 0;font-size:24px}
+  .title p{margin:0;color:var(--muted)}
+  .tabs{position:sticky;top:0;z-index:20;background:var(--bg);padding:12px 0;display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+  .tabs button{padding:11px 4px;font-weight:600;font-size:15px}
   .tabs button.active{background:var(--primary);border-color:var(--primary);color:#fff}
-  .table-wrap{overflow:auto;max-height:62vh;border:1px solid var(--line);border-radius:10px}
-  table{width:100%;border-collapse:collapse;font-size:14px}
-  th,td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle;word-break:keep-all}
-  th,td.nw{white-space:nowrap}
-  td.rno{word-break:break-all;min-width:120px;font-size:13px}
-  td.pno{word-break:break-all;min-width:80px;font-size:13px}
-  td.org{min-width:100px}
-  th{background:#f7f8fa;position:sticky;top:0;z-index:1}
-  td.sig{width:130px;height:46px;padding:2px 6px;border-left:1px solid var(--line);border-right:1px solid var(--line)}
-  td.sig img{height:40px;display:block}
-  td.empty{text-align:center;color:var(--muted);padding:24px}
-  tr.absent td{color:#8a94a3}
-  .pill{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px}
-  .pill.ok{background:var(--ok-bg);color:var(--ok)}
-  .pill.no{background:#eef0f3;color:#6b7684}
-  .pill.warn{background:var(--warn-bg);color:var(--warn)}
-  .pill.err{background:var(--err-bg);color:var(--err)}
-
-  .ap-card{border:1px solid var(--line);border-radius:10px;padding:14px 16px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:8px;background:#fffdf5}
-  .ap-card .nm{font-size:18px;font-weight:700}
-
-  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
-  .grid label,.form-label{font-size:14px;color:var(--muted);display:block}
-  .grid label input,.grid label select{margin-top:4px;color:var(--text)}
-  .sess-info{display:grid;grid-template-columns:110px 1fr 1fr;gap:8px;align-items:center;margin-top:8px}
-  .sess-info b{font-size:15px}
-  .row{display:flex;align-items:center;gap:12px;margin-top:12px;flex-wrap:wrap}
-  #stampPreview{width:64px;height:64px;object-fit:contain;border:1px solid var(--line);border-radius:8px;background:#fff}
-  textarea{margin-top:10px;font-size:13px;font-family:ui-monospace,Consolas,monospace}
-
-  button.yellow{background:#ffd43b;border-color:#f5c518;color:#3d2e00;font-weight:600}
-  button.yellow:hover{background:#fcc419}
-  .sync{font-size:13px;font-weight:600;padding:5px 10px;border-radius:999px;white-space:nowrap}
-  .sync.ok{background:var(--ok-bg);color:var(--ok)}
-  .sync.off{background:var(--warn-bg);color:var(--warn)}
-  #syncQr img,#syncQr canvas{margin:12px auto 0}
-  #gate{position:fixed;inset:0;z-index:100;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:16px}
-  #gate .modal-card{max-width:400px;box-shadow:0 4px 24px rgba(0,0,0,.08)}
-  #gate input{font-size:20px;text-align:center;margin-top:10px;letter-spacing:.08em}
-  #gate p{word-break:keep-all}
-  #gateSkip{border:0;background:none;color:var(--muted);text-decoration:underline;font-size:14px;padding:6px 0;margin-top:6px}
-  .modal{position:fixed;inset:0;background:rgba(15,23,35,.45);display:flex;align-items:center;justify-content:center;z-index:50;padding:16px}
-  .modal-card{background:#fff;border-radius:14px;padding:24px;width:100%;max-width:380px}
-  .modal-card input{font-size:22px;letter-spacing:.3em;text-align:center;margin-top:10px}
-
-  body{padding-bottom:env(safe-area-inset-bottom)}
-  html{-webkit-text-size-adjust:100%}
-  button,.sess-card{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
-  @media (max-width:600px){
-    main{margin:12px auto;padding:0 10px}
-    h1{font-size:22px}
-    .sess-grid{grid-template-columns:1fr 1fr}
-    .sess-name{font-size:20px}
-    .actions button{flex:1}
-    #btnSubmit{flex-basis:100%}
-    .card{padding:16px}
-    .lookup{flex-direction:column}
-    dl.kv{grid-template-columns:96px 1fr}
-    .sess-info{grid-template-columns:1fr}
-    .toolbar input{margin-left:0;max-width:none}
-  }
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;margin-bottom:14px}
+  .card h3{margin:0 0 12px;font-size:18px}
+  .muted{color:var(--muted)}
+  .hidden{display:none!important}
+  label{font-size:15px;font-weight:700;display:block;margin-top:14px}
+  label .req{color:var(--err)}
+  .hint{font-size:13px;color:var(--muted);margin-top:4px}
+  .msg{border-radius:10px;padding:12px 14px;margin-top:12px;font-size:15px}
+  .msg.err{background:var(--err-bg);color:var(--err)} .msg.ok{background:var(--ok-bg);color:var(--ok)} .msg.warn{background:var(--warn-bg);color:var(--warn)}
+  .closed{background:#fff8e6;border:1.5px solid #f0c36b;color:#7a4b00;text-align:center}
+  /* 회차 카드 */
+  .sess{border:1.5px solid var(--line);border-radius:14px;padding:16px;margin-bottom:10px;background:#fff;cursor:pointer;display:block;width:100%;text-align:left}
+  .sess.sel{border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-bg)}
+  .sess.off{cursor:default;background:#fafbfc}
+  .sess .h{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+  .sess .nm{font-size:17px;font-weight:800}
+  .tag{display:inline-block;font-size:12px;font-weight:700;border-radius:6px;padding:2px 8px;margin-left:6px;vertical-align:2px;background:#eef0f3;color:#475467}
+  .tag.open{background:var(--ok-bg);color:var(--ok)} .tag.wait{background:var(--wait-bg);color:var(--wait)} .tag.closed{background:#eef0f3;color:#667085}
+  .left{text-align:right;font-size:12px;color:var(--muted)} .left b{display:block;font-size:24px;color:var(--text)}
+  .meta{font-size:14px;color:var(--muted);margin-top:2px}
+  .bar{height:8px;background:#eef0f3;border-radius:99px;margin:12px 0 6px;overflow:hidden}
+  .bar i{display:block;height:100%;background:#7cc4a0;border-radius:99px}
+  .nums{display:flex;justify-content:space-between;font-size:13px;color:var(--muted)}
+  .wbox{margin-top:12px;background:var(--wait-bg);border:1px solid #ddd2fb;border-radius:12px;padding:12px 14px;color:var(--wait)}
+  .wbox b{font-size:16px}
+  .wbox p{margin:4px 0 0;font-size:14px;color:#4b3a85}
+  .row2{display:flex;gap:8px}
+  .row2 input{flex:1}
+  .row2 button{margin-top:6px;white-space:nowrap}
+  .guide{background:#f7f8fa;border-radius:12px;padding:16px;font-size:15px;margin-top:16px}
+  .guide ul{margin:6px 0 0;padding-left:18px} .guide li{margin:3px 0}
+  .consent{display:flex;gap:10px;align-items:flex-start;margin-top:16px;font-weight:600;font-size:15px}
+  .consent input{width:22px;height:22px;margin:1px 0 0;flex:none}
+  .ctext{font-size:13px;color:var(--muted);margin-top:8px;line-height:1.6}
+  .submit{width:100%;padding:16px;font-size:18px;margin-top:16px}
+  .selbox{background:var(--primary-bg);border-radius:12px;padding:12px 14px;margin-top:16px;font-size:15px}
+  /* 내 신청 */
+  .item{border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:10px}
+  .item .st{display:inline-block;font-size:13px;font-weight:700;border-radius:6px;padding:2px 8px}
+  .st.CONFIRMED{background:var(--ok-bg);color:var(--ok)} .st.WAITING{background:var(--wait-bg);color:var(--wait)}
+  .st.CANCELED{background:#eef0f3;color:#667085} .st.APPROVED{background:var(--primary-bg);color:var(--primary)}
+  .kv{display:grid;grid-template-columns:88px 1fr;gap:4px 10px;font-size:15px;margin:10px 0}
+  .kv dt{color:var(--muted)} .kv dd{margin:0}
+  .btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px} .btns button{flex:1;min-width:140px}
+  /* 상담 */
+  .live{display:flex;align-items:center;gap:8px;justify-content:space-between;font-size:13px;color:var(--muted);margin-bottom:10px;flex-wrap:wrap}
+  .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--ok);margin-right:6px;animation:pulse 2s infinite}
+  @keyframes pulse{50%{opacity:.3}}
+  .live button{padding:6px 12px;font-size:13px}
+  .half{font-size:14px;font-weight:700;color:var(--muted);margin:14px 0 8px}
+  .slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
+  .slot{display:flex;flex-direction:column;align-items:center;gap:2px;padding:12px 6px;border-radius:12px;border:1.5px solid var(--line);background:#fff}
+  .slot b{font-size:18px} .slot small{font-size:13px}
+  .slot.open{border-color:#b9cdf0} .slot.open small{color:var(--primary);font-weight:600}
+  .slot.open:not(:disabled):hover{background:var(--primary-bg)}
+  .slot.few small{color:#c2410c}
+  .slot.full{background:#f1f3f6;color:#9aa3ae} .slot.full small{color:var(--err)}
+  .slot.past{background:#f6f7f9;color:#b4bbc4}
+  .slot.mine{border-color:var(--primary);background:var(--primary-bg)}
+  .slot:disabled{opacity:1}
+  .count{background:var(--navy);color:#fff;border-radius:14px;padding:18px;text-align:center;margin-bottom:12px}
+  .count .t{font-size:34px;font-weight:800;letter-spacing:1px;font-variant-numeric:tabular-nums}
+  .mine{border:2px solid var(--primary);background:var(--primary-bg)}
+  .mine .when{font-size:24px;font-weight:800;color:var(--primary);margin:4px 0}
+  .who{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 20px}
+  .who button{padding:7px 12px;font-size:14px}
+  .daytabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+  .daytabs button{border-radius:999px;padding:8px 16px}
+  .daytabs button.active{background:var(--primary);border-color:var(--primary);color:#fff}
+  .qbox{white-space:pre-wrap;background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:15px}
+  .modal{position:fixed;inset:0;background:rgba(15,23,35,.5);display:flex;align-items:center;justify-content:center;z-index:50;padding:16px}
+  .mcard{background:#fff;border-radius:16px;padding:24px;width:100%;max-width:440px;max-height:calc(100vh - 32px);overflow:auto}
+  .mcard h3{margin:0 0 10px;font-size:19px}
+  .mcard .ico{font-size:38px;line-height:1;text-align:center;margin-bottom:6px}
+  .mcard p{margin:0 0 10px;line-height:1.6}
+  .stepper{display:flex;align-items:center;gap:10px;margin-top:8px}
+  .stepper button{width:44px;height:44px;padding:0;font-size:22px}
+  .stepper output{min-width:60px;text-align:center;font-size:20px;font-weight:700}
+  .steps{display:flex;gap:6px;font-size:13px;color:var(--muted);margin-bottom:12px}
+  .steps span{flex:1;text-align:center;padding:6px;border-radius:8px;background:#f1f3f6}
+  .steps span.on{background:var(--primary);color:#fff;font-weight:600}
+  .steps span.done{background:var(--primary-bg);color:var(--primary)}
+  .rno{font-size:22px;font-weight:800;color:var(--primary);letter-spacing:.3px;margin:6px 0 10px;word-break:break-all}
+  footer{text-align:center;font-size:13px;color:var(--muted);padding:20px 0 40px}
+  @media (max-width:420px){ .hero h1{font-size:22px} .title h2{font-size:20px} .tabs button{font-size:14px} }
 </style>
 </head>
 <body>
 
-<header class="top">
-  <div class="side-brand">
-    <div id="hdrEvent">설명회 접수데스크</div>
-    <div id="hdrSub"></div>
-  </div>
-  <button type="button" id="sessPill" data-go="view-session" data-admin="회차를 변경합니다."><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg><b id="sessPillName">회차 선택</b><small>변경</small></button>
-  <div class="stats">참석 <b id="cntIn">0</b> <small id="cntBrk" class="muted"></small> · 미참석 <b id="cntOut">0</b> · 전체 <b id="cntAll">0</b> <small id="cntAllBrk" class="muted"></small></div>
-  <nav>
-    <button type="button" data-go="view-lookup"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg><span>접수</span></button>
-    <button type="button" data-go="view-list" data-admin="참석자 명단을 엽니다."><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg><span>참석자 명단</span></button>
-    <button type="button" data-go="view-approve" data-admin="승인 관리 화면을 엽니다."><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><polyline points="17 11 19 13 23 9"/></svg><span>승인 관리</span><span class="badge" id="apBadge" data-n="0"></span></button>
-    <button type="button" data-go="view-setup" data-admin="설정 화면을 엽니다."><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg><span>설정</span></button>
-  </nav>
-  <div class="side-foot">
-    <span id="syncStatus" class="sync hidden"></span>
-    <button type="button" id="btnLock" class="hidden"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>관리자 잠금</button>
-  </div>
-</header>
+<div class="hero"><div class="wrap">
+  <div class="k" id="hK"></div>
+  <h1 id="hT"></h1>
+  <div class="s" id="hS"></div>
+  <div class="d" id="hD"></div>
+</div></div>
 
-<main>
-  <!-- 0. 회차 선택 -->
-  <section id="view-session" class="view hidden">
+<div class="wrap">
+  <div class="title">
+    <div class="k" id="tK"></div>
+    <h2 id="tT"></h2>
+    <p>참석을 희망하는 회차를 선택해 주세요.<br>전체 회차 중 1회만 신청 가능합니다.</p>
+  </div>
+
+  <div class="tabs" role="tablist">
+    <button type="button" data-tab="apply" class="active">설명회 신청</button>
+    <button type="button" data-tab="my">내 신청 조회·취소</button>
+    <button type="button" data-tab="consult">1:1 상담 신청</button>
+  </div>
+
+  <!-- ===== 설명회 신청 ===== -->
+  <section id="tab-apply">
+    <div id="closedBox"></div>
     <div class="card">
-      <h1>설명회 회차 선택</h1>
-      <p class="muted" style="margin:0">접수를 받을 회차를 선택하세요. 회차 선택은 관리자 비밀번호가 필요합니다.</p>
-      <div class="sess-grid" id="sessGrid"></div>
+      <h3>회차 선택 <span class="muted" style="font-size:13px;font-weight:400" id="boardAt"></span></h3>
+      <div id="sessList"><p class="muted">회차 정보를 불러오는 중…</p></div>
+      <p class="hint">신청 현황은 약 5초마다 갱신됩니다. 실제 접수는 제출 시점의 잔여석을 기준으로 확정됩니다.</p>
     </div>
+
+    <form class="card" id="applyForm" autocomplete="off" novalidate>
+      <h3>신청자 정보</h3>
+      <label>과제번호 <span class="req">*</span></label>
+      <div class="row2"><input id="fProject" placeholder="과제번호를 입력해 주세요"><button type="button" class="primary" id="btnProject">조회</button></div>
+      <div class="hint" id="projMsg"><span style="color:#c2410c">조회 필요 · 과제번호 입력 후 조회해 주세요.</span></div>
+      <div class="hint">태성회계법인 담당 과제만 신청 가능합니다.</div>
+
+      <label>전문기관 <span class="req">*</span></label>
+      <select id="fAgency"><option value="">전문기관을 선택해 주세요</option></select>
+
+      <label>연구개발기관명 <span class="req">*</span></label>
+      <input id="fOrg" list="orgList" placeholder="연구개발기관명을 입력해 주세요"><datalist id="orgList"></datalist>
+
+      <label>성명 <span class="req">*</span></label>
+      <input id="fName" placeholder="성명을 입력해 주세요">
+
+      <label>휴대폰번호 <span class="req">*</span></label>
+      <input id="fPhone" inputmode="numeric" maxlength="13" placeholder="010-1234-5678">
+
+      <label>이메일 주소 <span class="req">*</span></label>
+      <input id="fEmail" type="email" inputmode="email" placeholder="example@company.com">
+      <div class="hint">설명회 관련 안내를 받을 이메일 주소를 입력해 주세요.</div>
+
+      <div class="guide">
+        <b>신청 안내</b>
+        <ul>
+          <li><b>1인 1회차만</b> 신청할 수 있습니다.</li>
+          <li>공간이 협소하여 사전 신청을 하지 않은 인원은 <b style="color:var(--err)">좌석 배정이 어려울 수 있습니다.</b></li>
+          <li>신청 취소는 <b style="color:var(--primary)">행사일 <span class="cdays">5</span>일 전까지</b> [내 신청 조회·취소]에서 가능합니다. 대기 신청 취소에도 같은 기한이 적용됩니다.</li>
+          <li>회차 변경 및 기한 이후 취소는 관리자에게 문의해 주세요.</li>
+          <li><b>참석확인증 및 교육 자료</b>는 설명회 당일 현장에서 안내 드립니다.</li>
+        </ul>
+        <div style="margin-top:8px">☎ <b id="gPhone"></b></div>
+      </div>
+
+      <label class="consent"><input type="checkbox" id="fConsent"> 개인정보 수집·이용 안내를 확인하고 동의합니다. (필수)</label>
+      <div class="ctext">
+        *개인정보보호법 제15조 및 제22조에 의거하여, 정보수집의 목적 용도로만 사용됩니다.<br>
+        수집 항목: 성명, 연구개발기관명, 휴대폰번호, 이메일 주소, 과제번호, 전문기관<br>
+        이용 목적: 설명회 신청 및 대기 접수, 대기 순서 관리와 승인, 참석자 관리 및 행사 관련 안내<br>
+        보유 및 이용 기간: 행사 종료 후 3개월<br>
+        동의 거부 권리가 있으나, 필수정보 수집에 동의하지 않으면 신청이 제한됩니다.
+      </div>
+
+      <div class="selbox" id="selBox">신청할 회차를 선택해 주세요.</div>
+      <div id="applyMsg"></div>
+      <button type="submit" class="primary submit" id="btnApply" disabled>신청할 회차를 선택해 주세요</button>
+    </form>
   </section>
 
-  <!-- 1. 조회 -->
-  <section id="view-lookup" class="view hidden">
-    <div class="card center">
-      <div class="now-sess" id="lookupSess"></div>
-      <h1>사전 신청/대기 확인</h1>
-      <p class="muted">접수번호 또는 휴대폰번호를 입력하세요.</p>
-      <form id="lookupForm" class="lookup" autocomplete="off">
-        <input id="q" placeholder="접수번호 또는 휴대폰번호(- 없이)" inputmode="text">
-        <button class="primary" type="submit">조회</button>
+  <!-- ===== 내 신청 ===== -->
+  <section id="tab-my" class="hidden">
+    <div id="myLogin" class="card">
+      <h3>내 신청 / 대기 현황 조회</h3>
+      <p class="muted" style="margin:0 0 4px;font-size:15px">신청 시 입력한 성명과 휴대폰번호를 입력해 주세요.</p>
+      <form class="whoForm" data-for="my" autocomplete="off">
+        <label>성명<input name="name"></label>
+        <label>휴대폰번호<input name="phone" inputmode="numeric" maxlength="13" placeholder="010-1234-5678"></label>
+        <button type="submit" class="primary" style="width:100%;margin-top:14px">조회</button>
+        <div class="formMsg"></div>
       </form>
-      <div id="lookupMsg"></div>
-      <div style="margin-top:22px;padding-top:16px;border-top:1px solid var(--line)">
-        <span class="muted">사전 신청을 하지 않으셨나요?</span>
-        <button type="button" class="small yellow" data-go="view-walkin" style="margin-left:6px">현장 신청</button>
-        <p class="muted" style="margin:8px 0 0;font-size:14px">좌석은 사전 신청자에게 우선 배정되며, 현장 신청자분께는 잔여석에 한해 순차적으로 안내해 드립니다. 너른 양해 부탁드립니다.</p>
-      </div>
+    </div>
+    <div id="myBody" class="hidden">
+      <div class="card who"><div><b class="whoName"></b>님</div><button type="button" class="btnOut">다른 사람으로</button></div>
+      <div id="myList"></div>
     </div>
   </section>
 
-  <!-- 1-1. 현장 신청 -->
-  <section id="view-walkin" class="view hidden">
+  <!-- ===== 1:1 상담 ===== -->
+  <section id="tab-consult" class="hidden">
     <div class="card">
-      <div class="now-sess" id="walkinSess"></div>
-      <h1>현장 신청</h1>
-      <p class="muted" style="margin:0 0 14px">사전 신청 내역이 없는 분은 아래 정보를 입력해 주세요. 관리자 승인 후 참석 확인이 진행됩니다.<br>좌석은 사전 신청자에게 우선 배정되며, 현장 신청자분께는 잔여석에 한해 순차적으로 안내해 드립니다. 너른 양해 부탁드립니다.</p>
-      <div class="grid">
-        <label>성명 *<input id="wName" autocomplete="off"></label>
-        <label>휴대폰번호 *<input id="wPhone" inputmode="numeric" autocomplete="off" maxlength="11" placeholder="01012345678 (- 없이)"></label>
-        <label>이메일 (선택)<input id="wEmail" type="email" inputmode="email" autocomplete="off" placeholder="@"></label>
-        <label>연구개발기관명 *<input id="wOrg" autocomplete="off"></label>
-        <label>전문기관명 *<select id="wSpecOrg">
-          <option value="">전문기관을 선택해 주세요</option>
-          <option value="한국산업기술기획평가원(KEIT)">한국산업기술기획평가원(KEIT)</option>
-          <option value="한국산업기술진흥원(KIAT)">한국산업기술진흥원(KIAT)</option>
-          <option value="한국에너지기술평가원(KETEP)">한국에너지기술평가원(KETEP)</option>
-          <option value="한국보건산업진흥원(KHIDI)">한국보건산업진흥원(KHIDI)</option>
-          <option value="중소기업기술정보진흥원(TIPA)">중소기업기술정보진흥원(TIPA)</option>
-          <option value="한국환경산업기술원(KEITI)">한국환경산업기술원(KEITI)</option>
-          <option value="농림식품기술기획평가원(IPET)">농림식품기술기획평가원(IPET)</option>
-          <option value="국토교통과학기술진흥원(KAIA)">국토교통과학기술진흥원(KAIA)</option>
-          <option value="해양수산과학기술진흥원(KIMST)">해양수산과학기술진흥원(KIMST)</option>
-          <option value="정보통신기획평가원(IITP)">정보통신기획평가원(IITP)</option>
-          <option value="우주항공청(KASA)">우주항공청(KASA)</option>
-          <option value="과학기술사업화진흥원(COMPA)">과학기술사업화진흥원(COMPA)</option>
-          <option value="한국산업안전보건공단(KOSHA)">한국산업안전보건공단(KOSHA)</option>
-        </select></label>
-        <label>과제번호 (선택)<input id="wProject" autocomplete="off"></label>
-      </div>
-      <label class="row" style="font-size:14px;gap:8px;align-items:flex-start;flex-wrap:nowrap">
-        <input type="checkbox" id="wAgree" style="width:auto;margin-top:3px">
-        <span>참석 확인과 참석자 명단 작성을 위해 성명·소속·휴대폰번호를 수집·이용하는 데 동의합니다.</span>
-      </label>
-      <div id="walkinMsg"></div>
-      <div class="actions">
-        <button type="button" data-go="view-lookup">취소</button>
-        <button type="button" class="primary big" id="btnWalkin">신청하기</button>
-      </div>
+      <h3>1:1 대면 상담 안내</h3>
+      <ul style="margin:0;padding-left:20px;font-size:15px;color:#3a4553">
+        <li>설명회 <b>참석 확정자</b>는 회계법인 연구비 전문가와 <b>30분</b> 1:1 대면 상담을 신청할 수 있습니다.</li>
+        <li>원하는 <b>빈 시간</b>을 고르면 전문가가 <b>자동으로 배정</b>됩니다. <b>선착순</b>으로 마감됩니다.</li>
+        <li>한 분당 <b>1건</b>만 신청할 수 있습니다. 시간을 바꾸려면 취소 후 다시 신청해 주세요.</li>
+        <li>설명회 신청을 취소하시면 상담 신청도 <b>함께 취소</b>됩니다.</li>
+      </ul>
     </div>
-  </section>
-
-  <!-- 2. 확인 + 서명 -->
-  <section id="view-confirm" class="view hidden">
-    <div class="card">
-      <div id="confirmInfo"></div>
-      <div id="confirmWarn"></div>
-      <div id="proxyWrap" class="proxy">
-        <label class="row" style="gap:8px;align-items:center;flex-wrap:nowrap;font-weight:600;cursor:pointer">
-          <input type="checkbox" id="pxOn" style="width:auto;margin:0"> 대리 참석 <span class="muted" style="font-weight:400;font-size:14px">(신청자 대신 다른 분이 오신 경우)</span>
-        </label>
-        <div id="pxBox" class="grid hidden" style="margin-top:10px">
-          <label>대리인 성명 *<input id="pxName" autocomplete="off"></label>
-          <label>대리인 휴대폰번호 *<input id="pxPhone" inputmode="numeric" autocomplete="off" maxlength="11" placeholder="01012345678 (- 없이)"></label>
-          <label>대리인 이메일 *
-            <span class="email2"><input id="pxEmailId" inputmode="email" autocomplete="off" autocapitalize="off" spellcheck="false"><b>@</b><input id="pxEmailDom" inputmode="email" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="직접 입력"></span>
-          </label>
+    <div id="cLogin" class="card">
+      <h3>본인 확인</h3>
+      <p class="muted" style="margin:0 0 4px;font-size:15px">설명회 신청 시 입력한 성명과 휴대폰번호를 입력해 주세요.</p>
+      <form class="whoForm" data-for="consult" autocomplete="off">
+        <label>성명<input name="name"></label>
+        <label>휴대폰번호<input name="phone" inputmode="numeric" maxlength="13" placeholder="010-1234-5678"></label>
+        <button type="submit" class="primary" style="width:100%;margin-top:14px">확인</button>
+        <div class="formMsg"></div>
+      </form>
+    </div>
+    <div id="cBody" class="hidden">
+      <div class="card who"><div><b class="whoName"></b>님 <span class="muted" id="cOrg"></span></div><button type="button" class="btnOut">다른 사람으로</button></div>
+      <div id="cNotice"></div>
+      <div class="card mine hidden" id="cMine">
+        <div class="muted" style="font-size:14px" id="cMineLabel">신청한 상담</div>
+        <div class="when" id="cWhen"></div>
+        <dl class="kv">
+          <dt>장소</dt><dd id="cPlace"></dd>
+          <dt>동행 인원</dt><dd id="cComp"></dd>
+          <dt>신청 시각</dt><dd id="cAt"></dd>
+          <dt>상담 질문</dt><dd id="cQ"></dd>
+        </dl>
+        <p class="muted" style="font-size:14px;margin:0" id="cArrive">상담 시작 <b>5분 전</b>까지 대면 상담 데스크에 도착해 주세요.</p>
+        <div class="btns" id="cBtns">
+          <button type="button" class="primary" id="btnEditQ">상담 질문 작성·수정</button>
+          <button type="button" class="danger" id="btnCCancel">상담 신청 취소</button>
         </div>
       </div>
-      <div class="sig-label" id="sigLabel">아래 칸에 서명해 주세요</div>
-      <div class="sig-wrap">
-        <canvas id="sigPad"></canvas>
-        <span class="sig-hint" id="sigHint">여기에 서명</span>
-      </div>
-      <div id="confirmMsg"></div>
-      <div class="actions">
-        <button type="button" id="btnBack">취소</button>
-        <button type="button" id="btnClear">다시 쓰기</button>
-        <button type="button" class="primary big" id="btnSubmit">참석 확인</button>
+      <div class="card" id="cBoard">
+        <h3 id="cBoardTitle">상담 시간 선택</h3>
+        <div class="daytabs" id="cDayTabs"></div>
+        <div style="font-size:15px;color:#3a4553;margin-bottom:10px" id="cDayInfo"></div>
+        <div class="count hidden" id="cCount"><div style="font-size:14px;opacity:.8">상담 신청 시작까지</div><div class="t" id="cCountT">--:--:--</div><div style="font-size:13px;opacity:.7" id="cCountAt"></div></div>
+        <div class="live"><span><span class="dot"></span>실시간 신청 현황 · <span id="cLiveAt">-</span> 기준 (5초마다 자동 갱신)</span><button type="button" id="btnCRefresh">새로고침</button></div>
+        <div class="half">오전</div><div class="slots" id="slotsAm"></div>
+        <div class="half">오후 <span style="font-weight:400">(12:00~13:00 점심시간 제외)</span></div><div class="slots" id="slotsPm"></div>
       </div>
     </div>
   </section>
 
-  <!-- 3. 확인증 -->
-  <section id="view-cert" class="view hidden">
-    <div class="card center">
-      <div class="ok-badge">✓ 참석이 확인되었습니다</div><br>
-      <div class="cert-wrap">
-        <img id="certImg" alt="참석확인증">
-        <div class="cert-qr">
-          <div style="font-weight:700;font-size:17px">참석 확인증/설명회 자료 받기</div>
-          <p class="muted" style="margin:4px 0 10px;font-size:14px">휴대폰 카메라로 QR을 찍으면<br>참석 확인증/설명회 자료를 다운로드 받을 수 있습니다.</p>
-          <div id="certQr"></div>
-          <div id="certMail" class="cert-mail hidden">
-            <div style="font-weight:700;font-size:16px;margin-top:16px">이메일로 받기</div>
-            <p class="muted" style="margin:4px 0 8px;font-size:14px"><span id="certMailTo"></span></p>
-            <input id="certMailIn" type="email" inputmode="email" autocomplete="off" placeholder="받을 이메일 주소 입력" class="hidden" style="margin-bottom:8px">
-            <button type="button" class="primary" id="btnMail" style="width:100%">이메일로 받기</button>
-            <div id="certMailMsg"></div>
-          </div>
-        </div>
-      </div>
-      <button class="primary big" id="btnNext" type="button" style="margin-top:20px">다음 참석자 접수하기</button>
-    </div>
-  </section>
-
-  <!-- 4. 참석자 명단 -->
-  <section id="view-list" class="view hidden">
-    <div class="card">
-      <div class="toolbar">
-        <select id="listSession"></select>
-        <div class="tabs">
-          <button type="button" data-filter="all">전체 <span id="fAll">0</span></button>
-          <button type="button" data-filter="in">참석 <span id="fIn">0</span></button>
-          <button type="button" data-filter="out">미참석 <span id="fOut">0</span></button>
-          <button type="button" data-filter="mail">이메일 신청 <span id="fMail">0</span></button>
-        </div>
-        <select id="listKind" style="width:auto">
-          <option value="all">구분 전체</option><option value="in">정원 내</option><option value="over">신청대기</option><option value="walkin">현장접수</option>
-        </select>
-        <input id="listSearch" placeholder="이름·기관·과제번호·접수번호 검색">
-      </div>
-      <div class="table-wrap">
-        <table>
-          <thead id="listHead"></thead>
-          <tbody id="listBody"></tbody>
-        </table>
-      </div>
-      <div class="actions">
-        <button type="button" id="btnCsv">참석자 명단 CSV 저장</button>
-        <button type="button" id="btnRoster">서명 참석자 명단 저장</button>
-        <button type="button" id="btnMailCsv">참석 확인증 이메일 신청자 명단 저장</button>
-      </div>
-    </div>
-  </section>
-
-  <!-- 5. 승인 관리 -->
-  <section id="view-approve" class="view hidden">
-    <div class="card">
-      <div class="toolbar">
-        <select id="apFilter"></select>
-        <div class="tabs">
-          <button type="button" data-apkind="all">전체</button>
-          <button type="button" data-apkind="other">회차 변경</button>
-          <button type="button" data-apkind="over">신청대기</button>
-          <button type="button" data-apkind="walkin">현장 신청</button>
-        </div>
-      </div>
-      <h2>승인 대기 <span class="badge" id="apPendN" data-n="0" style="vertical-align:2px"></span></h2>
-      <p class="muted" style="margin:0 0 12px">다른 회차로 참석하려는 사전 신청자(회차 변경)와 현장 신청자의 승인 요청입니다. 현재 회차 요청은 승인 후 [서명 진행]으로 바로 접수할 수 있습니다.</p>
-      <div id="apPending"></div>
-    </div>
-    <div class="card">
-      <h2>처리 내역</h2>
-      <div class="table-wrap">
-        <table>
-          <thead><tr><th>구분</th><th>접수번호</th><th>신청 회차</th><th>참석 회차</th><th>성명</th><th>연구개발기관명</th><th>결과</th><th>처리 시각</th><th>참석 여부</th></tr></thead>
-          <tbody id="apDone"></tbody>
-        </table>
-      </div>
-    </div>
-  </section>
-
-  <!-- 6. 설정 -->
-  <section id="view-setup" class="view hidden">
-    <div class="card">
-      <h2>구글 시트 연동 (여러 기기 공유)</h2>
-      <p class="muted" style="margin:0">연동하면 명단은 시트에서 자동으로 받아오고, 설정과 참석 기록은 모든 기기가 구글 시트로 함께 씁니다.</p>
-      <div class="grid" style="margin-top:12px">
-        <label>연동 주소 (Apps Script 웹 앱 URL)<input id="sSyncUrl" autocomplete="off" placeholder="https://script.google.com/macros/s/.../exec"></label>
-        <label>비밀키<input id="sSyncKey" type="password" autocomplete="off"></label>
-      </div>
-      <div class="actions">
-        <button type="button" class="danger" id="btnSyncOff">연동 해제</button>
-        <button type="button" id="btnSyncQr">다른 기기 연결 QR</button>
-        <button type="button" class="primary" id="btnSyncSave">연결 테스트 후 저장</button>
-      </div>
-      <div id="syncMsg"></div>
-      <div id="syncQr" class="center"></div>
-    </div>
-
-    <div class="card" id="importCard">
-      <h2>1. 신청자 명단 불러오기</h2>
-      <p class="muted" style="margin:0">
-        구글 시트에서 <b>파일 → 다운로드 → CSV</b>로 받은 파일을 선택하거나, 시트에서 <b>머리글 포함</b> 범위를 복사해 아래에 붙여넣으세요.<br>
-        필수 열: 접수번호, 성명, 상태(status) · 선택 열: 신청 회차, 과제번호, 연구개발기관명, 휴대폰번호<br>
-        상태가 <b>CONFIRMED</b>인 신청자만 참석 확인할 수 있습니다. 회차는 접수번호의 <b>S001~S004</b>로 자동 구분합니다.
-      </p>
-      <div class="row"><input type="file" id="csvFile" accept=".csv,.tsv,.txt" style="max-width:360px"></div>
-      <textarea id="pasteBox" rows="6" placeholder="여기에 붙여넣기 (Ctrl+V)"></textarea>
-      <div class="actions">
-        <button type="button" class="danger" id="btnClearApplicants">명단 삭제</button>
-        <button type="button" class="primary" id="btnImport">명단 적용</button>
-      </div>
-      <div id="importInfo"></div>
-    </div>
-
-    <div class="card">
-      <h2>2. 설명회 정보 (확인증에 표시)</h2>
-      <div class="grid">
-        <label>설명회명<input id="sEventName"></label>
-        <label>발급 명의<input id="sIssuer" placeholder="○○재단 이사장"></label>
-        <label>데스크 이름<input id="sDesk" placeholder="데스크1"></label>
-      </div>
-      <div style="margin-top:16px" class="form-label">회차별 일시 · 장소</div>
-      <div id="sessInfoForm"></div>
-      <div class="row">
-        <img id="stampPreview" alt="" class="hidden">
-        <label class="form-label">직인 이미지 (PNG 권장)
-          <input type="file" id="stampFile" accept="image/*" style="max-width:300px;margin-top:4px">
-        </label>
-        <button type="button" class="small" id="btnStampDel">직인 삭제</button>
-      </div>
-      <div class="row">
-        <label class="form-label" style="max-width:280px;width:100%">관리자 비밀번호 변경 (숫자 4자리 이상)
-          <input type="password" id="sPinNew" inputmode="numeric" autocomplete="new-password" placeholder="변경할 때만 입력" style="margin-top:4px">
-        </label>
-      </div>
-      <div class="actions">
-        <button type="button" class="primary" id="btnSaveSettings">설정 저장</button>
-      </div>
-      <div id="settingsMsg"></div>
-    </div>
-
-    <div class="card">
-      <h2>3. 데이터 정리</h2>
-      <p class="muted" style="margin:0">행사 후 참석자 명단을 저장한 뒤 기록을 지우세요. <b>구글 시트까지 전체 초기화</b>는 시트의 참석기록·승인·현장신청을 비우고, 연동된 모든 기기의 기록도 자동으로 비웁니다. 명단과 설정은 유지돼요.</p>
-      <div class="actions" style="justify-content:flex-start">
-        <button type="button" class="danger" id="btnReset">이 기기 기록 초기화</button>
-        <button type="button" class="danger" id="btnResetSheet" style="background:var(--err-bg)">구글 시트까지 전체 초기화 (모든 기기)</button>
-      </div>
-    </div>
-  </section>
-</main>
-
-<!-- 관리자 비밀번호 창 -->
-<!-- 접속 잠금: 페이지를 새로 열 때마다 처음 한 번 -->
-<div id="gate" class="hidden">
-  <div class="modal-card center">
-    <img src="icon-192.png" alt="" width="56" height="56" style="border-radius:12px">
-    <h2 id="gateTitle" style="margin-top:10px">관리자 비밀번호</h2>
-    <p id="gateDesc" class="muted" style="margin:0"></p>
-    <input type="password" id="gateIn" autocomplete="off">
-    <input type="password" id="gateIn2" inputmode="numeric" autocomplete="off" placeholder="한 번 더 입력" class="hidden">
-    <div id="gateMsg"></div>
-    <button type="button" class="primary big" id="gateOk" style="width:100%;margin-top:14px">확인</button>
-    <button type="button" id="gateSkip" class="hidden">연동 없이 이 기기에서만 사용하기</button>
-  </div>
+  <footer id="foot"></footer>
 </div>
 
-<!-- 농림식품기술기획평가원 과제 참석자 안내 (서명 후, 확인증 전에) -->
-<div id="consultModal" class="modal hidden" role="alertdialog" aria-modal="true" aria-labelledby="consultTitle">
-  <div class="modal-card center" style="max-width:460px;word-break:keep-all">
-    <div style="font-size:40px;line-height:1">📢</div>
-    <h2 id="consultTitle" style="margin:8px 0 12px">컨설팅 대면 상담 안내</h2>
-    <p style="margin:0 0 10px;font-size:17px;line-height:1.6">회계법인 연구비 컨설팅 담당자와 <b>대면 상담이 예정</b>되어 있습니다.<br>
-      설명회 종료 후 <b>자리에 대기</b>하여 주시기 바랍니다.</p>
-    <p style="margin:0;font-size:15px;line-height:1.6;color:var(--err)">종료 후 컨설팅 참석이 어려운 경우<br>접수데스크에 사전 안내 바랍니다.</p>
-    <button type="button" class="primary big" id="consultOk" style="width:100%;margin-top:18px">예</button>
-  </div>
-</div>
+<!-- 상담 신청 (동행 인원) -->
+<div class="modal hidden" id="mBook" role="dialog" aria-modal="true"><div class="mcard">
+  <div class="steps"><span class="on">1. 시간·동행</span><span>2. 신청</span><span>3. 질문 제출</span></div>
+  <h3 id="bookTitle"></h3>
+  <p class="muted" id="bookSub" style="font-size:15px"></p>
+  <div style="font-size:15px;font-weight:700;margin-top:6px">함께 오시는 동행 인원 <span class="muted" style="font-weight:400">(본인 제외)</span></div>
+  <div class="stepper"><button type="button" id="compMinus">−</button><output id="compN">0</output><button type="button" id="compPlus">+</button><span class="muted">명</span></div>
+  <div class="btns"><button type="button" id="bookNo">닫기</button><button type="button" class="primary" id="bookYes">신청하기</button></div>
+</div></div>
 
-<!-- 1:1 상담 신청자 안내 (서명 후, 확인증 전에) -->
-<div id="consultBookModal" class="modal hidden" role="alertdialog" aria-modal="true" aria-labelledby="cbTitle">
-  <div class="modal-card center" style="max-width:460px;word-break:keep-all">
-    <div style="font-size:40px;line-height:1">📅</div>
-    <h2 id="cbTitle" style="margin:8px 0 12px">1:1 대면 상담 예정 안내</h2>
-    <p style="margin:0 0 10px;font-size:17px;line-height:1.6"><b id="cbWhen" style="color:var(--primary)"></b>에<br>1:1 대면 상담이 예정되어 있습니다.</p>
-    <p style="margin:0;font-size:16px;line-height:1.6">상담 시작 <b>5분 전(<span id="cbEarly"></span>)</b>까지<br>시간 맞춰 <b>대면 상담 데스크</b>에 도착해 주세요.</p>
-    <button type="button" class="primary big" id="consultBookOk" style="width:100%;margin-top:18px">예</button>
-  </div>
-</div>
+<!-- 상담 질문 -->
+<div class="modal hidden" id="mQ" role="dialog" aria-modal="true"><div class="mcard">
+  <div class="steps" id="qSteps"><span class="done">1. 시간·동행</span><span class="done">2. 신청 완료</span><span class="on">3. 질문 제출</span></div>
+  <div id="qMsg"></div>
+  <h3 style="margin-top:12px">상담받고 싶은 내용을 적어 주세요</h3>
+  <p style="font-size:15px">미리 적어 주시면 전문가가 <b>사전에 검토</b>하여 정확하게 상담해 드립니다.<br>
+    <span class="muted">구체적으로 쓰기 어려우시면 <b>간단하게라도</b> 적어 주세요. (예: 인건비 정산 시 증빙 범위)</span></p>
+  <textarea id="qText" rows="6" maxlength="2000" placeholder="상담받고 싶은 내용"></textarea>
+  <div style="font-size:15px;font-weight:700;margin-top:10px">동행 인원 <span class="muted" style="font-weight:400">(본인 제외)</span></div>
+  <div class="stepper"><button type="button" id="qcMinus">−</button><output id="qcN">0</output><button type="button" id="qcPlus">+</button><span class="muted">명</span></div>
+  <div id="qErr"></div>
+  <div class="btns"><button type="button" id="qLater">나중에 작성</button><button type="button" class="primary" id="qSave">제출하기</button></div>
+</div></div>
 
-<div id="pinModal" class="modal hidden">
-  <div class="modal-card">
-    <h2 id="pinTitle">관리자 확인</h2>
-    <p id="pinDesc" class="muted" style="margin:0"></p>
-    <input type="password" id="pinInput" inputmode="numeric" autocomplete="off">
-    <input type="password" id="pinInput2" inputmode="numeric" autocomplete="off" placeholder="한 번 더 입력" class="hidden">
-    <div id="pinMsg"></div>
-    <div class="actions">
-      <button type="button" id="pinCancel">취소</button>
-      <button type="button" class="primary" id="pinOk">확인</button>
-    </div>
-  </div>
-</div>
+<!-- 안내 팝업 (공용) -->
+<div class="modal hidden" id="mAlert" role="alertdialog" aria-modal="true"><div class="mcard" style="text-align:center">
+  <div class="ico" id="aIco"></div>
+  <h3 id="aTitle"></h3>
+  <div id="aBody" style="font-size:15px"></div>
+  <div class="btns"><button type="button" id="aNo" class="hidden">아니요</button><button type="button" class="primary" id="aYes">확인</button></div>
+</div></div>
 
-<script src="qr.js"></script>
 <script>
-/* ===================== 회차 정의 (필요하면 여기만 수정) ===================== */
-const SESSIONS = [
-  { code: 'S001', name: '대전 1차' },
-  { code: 'S002', name: '대전 2차' },
-  { code: 'S003', name: '부산 1차' },
-  { code: 'S004', name: '부산 2차' },
-];
-const ADMIN_UNLOCK_MS = 5 * 60 * 1000;   // 관리자 인증 유지 시간 (5분)
-
-/* ===================== 저장소 (IndexedDB) ===================== */
-const DB = {
-  db: null,
-  open() {
-    return new Promise((res, rej) => {
-      const r = indexedDB.open('checkin-desk', 2);
-      r.onupgradeneeded = () => {
-        const d = r.result;
-        if (!d.objectStoreNames.contains('kv')) d.createObjectStore('kv');
-        if (!d.objectStoreNames.contains('attend')) d.createObjectStore('attend', { keyPath: 'id' });
-        if (!d.objectStoreNames.contains('approvals')) d.createObjectStore('approvals', { keyPath: 'id' });
-      };
-      r.onsuccess = () => { this.db = r.result; res(); };
-      r.onerror = () => rej(r.error);
-    });
-  },
-  tx(store, mode, fn) {
-    return new Promise((res, rej) => {
-      if (!this.db) return rej(new Error('DB not open'));
-      const t = this.db.transaction(store, mode);
-      const req = fn(t.objectStore(store));
-      t.oncomplete = () => res(req ? req.result : undefined);
-      t.onerror = () => rej(t.error);
-    });
-  },
-  get(k)          { return this.tx('kv', 'readonly', s => s.get(k)); },
-  set(k, v)       { return this.tx('kv', 'readwrite', s => s.put(v, k)); },
-  del(k)          { return this.tx('kv', 'readwrite', s => s.delete(k)); },
-  put(store, v)   { return this.tx(store, 'readwrite', s => s.put(v)); },
-  remove(store,k) { return this.tx(store, 'readwrite', s => s.delete(k)); },
-  all(store)      { return this.tx(store, 'readonly', s => s.getAll()); },
-  clear(store)    { return this.tx(store, 'readwrite', s => s.clear()); },
+/* ===== 행사 정보 (여기만 고치면 화면 문구가 바뀝니다) ===== */
+const EVENT = {
+  kicker: '2026 태성회계법인 연구개발비 정산 설명회',
+  heroTitle: '연구비, 더 이상 <em>어렵지 않습니다</em>',
+  heroSub: '복잡한 규정의 해답을 찾다 | 연구자는 연구에만 집중하세요. 연구비 관리는 저희가 돕겠습니다.',
+  titleKicker: '2026 태성회계법인 제3회 정산 설명회',
+  title: '2026 태성회계법인 정산 설명회 참석 신청',
+  phone: '태성회계법인 02-6346-1182, 02-6346-1174',
+  contact: '☎ 02-6346-1182 · ✉ info@rndhelp.co.kr',
 };
+const AGENCIES = ['한국산업기술기획평가원(KEIT)', '한국산업기술진흥원(KIAT)', '한국에너지기술평가원(KETEP)', '한국보건산업진흥원(KHIDI)',
+  '중소기업기술정보진흥원(TIPA)', '한국환경산업기술원(KEITI)', '농림식품기술기획평가원(IPET)', '국토교통과학기술진흥원(KAIA)',
+  '해양수산과학기술진흥원(KIMST)', '정보통신기획평가원(IITP)', '우주항공청(KASA)', '과학기술사업화진흥원(COMPA)', '한국산업안전보건공단(KOSHA)'];
+// 과제목록의 전문기관 표기 → 선택 목록
+const AGENCY_HINT = [[/산기평|KEIT\b/i, 0], [/KIAT/i, 1], [/에기평|KETEP/i, 2], [/보산진|KHIDI/i, 3], [/기정원|TIPA/i, 4], [/KEITI|환경/i, 5],
+  [/농기평|IPET/i, 6], [/KAIA|국토/i, 7], [/KIMST|해양/i, 8], [/IITP/i, 9], [/우주항공|KASA/i, 10], [/COMPA/i, 11], [/안전보건|KOSHA/i, 12]];
 
-/* ===================== 상태 ===================== */
-// 기본값: 저장된 값이 없거나 비어 있으면 이 값을 씁니다 (설정 화면에서 바꾸면 그 값이 우선)
-const DEFAULT_SETTINGS = {
-  eventName: '2026년 태성회계법인 정산 설명회', issuer: '정산 설명회 접수 데스크', desk: '데스크 관리자',
-  session: '', stamp: '', adminPin: '',
-  syncUrl: 'https://script.google.com/macros/s/AKfycbzaXaY_7UmpMUGZRErdCVHBIlXVhDyDBfTSquaVgKIgDznXWbjYdoKFOptMvTrMUJzkbQ/exec',   // 구글 시트 연동 주소 (비밀키는 기기마다 입력)
-  sessionInfo: {
-    S001: { date: '2026.12.01(화) 10:00', place: 'KTX 대전역 우암홀' },
-    S002: { date: '2026.12.01(화) 14:00', place: 'KTX 대전역 우암홀' },
-    S003: { date: '2026.12.03(목) 10:00', place: 'KTX 부산역 회의실 201호' },
-    S004: { date: '2026.12.03(목) 14:00', place: 'KTX 부산역 회의실 201호' },
-  },
-};
-function applyDefaults(st) {
-  // 예전 기본값이 그대로 저장된 기기는 새 기본값으로 한 번 바꿈
-  if (!st.defaultsV2) {
-    if (st.desk === '데스크1') st.desk = '';
-    if (st.eventName === '2026 연구개발사업 설명회') st.eventName = '';
-    if (st.issuer === '태성회계법인 정산 설명회 접수데스크') st.issuer = '';
-    st.defaultsV2 = true;
-  }
-  if (!st.defaultsV3) {
-    if (st.issuer === '정산 설명회 접수데스크') st.issuer = '';
-    st.defaultsV3 = true;
-  }
-  ['eventName', 'issuer', 'desk', 'syncUrl'].forEach(k => { if (!st[k]) st[k] = DEFAULT_SETTINGS[k]; });
-  const info = st.sessionInfo || {};
-  Object.keys(DEFAULT_SETTINGS.sessionInfo).forEach(c => {
-    const d = DEFAULT_SETTINGS.sessionInfo[c], cur = info[c] || {};
-    info[c] = { date: cur.date || d.date, place: cur.place || d.place };
-  });
-  st.sessionInfo = info;
-  return st;
-}
-const state = {
-  applicants: [],
-  attend: new Map(),      // id = 회차|접수번호
-  approvals: new Map(),   // id = 회차|접수번호
-  walkins: [],            // 현장 신청자
-  waitlist: [],           // 신청대기 신청자 — 신청 시트의 '대기자' 탭
-  outbox: [],             // 시트로 아직 못 보낸 작업
-  lastSync: 0, lastFull: 0, lastResetAt: 0, syncState: '', syncErr: '', syncBusy: false,
-  settings: { ...DEFAULT_SETTINGS },
-  current: null,          // { a, approved }
-  view: '',
-  listSession: '',
-  listFilter: 'all',
-  adminUntil: 0,
-};
+const API = 'https://script.google.com/macros/s/AKfycbzaXaY_7UmpMUGZRErdCVHBIlXVhDyDBfTSquaVgKIgDznXWbjYdoKFOptMvTrMUJzkbQ/exec';
+const API_URL = (/^(localhost|127\.)/.test(location.hostname) && new URLSearchParams(location.search).get('api')) || API;
 
-/* ===================== 유틸 ===================== */
 const $ = s => document.querySelector(s);
-const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const pad2 = n => String(n).padStart(2, '0');
-const fmt = d => `${d.getFullYear()}.${pad2(d.getMonth()+1)}.${pad2(d.getDate())} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
-const fmtKo = d => `${d.getFullYear()}년 ${d.getMonth()+1}월 ${d.getDate()}일`;
-const fileStamp = () => { const d = new Date(); return `${d.getFullYear()}${pad2(d.getMonth()+1)}${pad2(d.getDate())}_${pad2(d.getHours())}${pad2(d.getMinutes())}`; };
+const $$ = s => [...document.querySelectorAll(s)];
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const digits = s => String(s || '').replace(/\D/g, '');
+const S = { tab: 'apply', reg: null, sel: null, proj: null, who: null, my: null, cme: null, cboard: null, cday: null, offset: 0, slot: null, comp: 0, busy: false };
 
-const key = (session, no) => `${session}|${no}`;
-const today = () => state.settings.session || '';
-const sessName = code => (SESSIONS.find(s => s.code === code) || {}).name || '';
-const sessLabel = code => code ? `${sessName(code) || code} (${code})` : '회차 미확인';
-const sessionInfo = code => (state.settings.sessionInfo || {})[code] || {};
-
-// 회차 판별 순서: ① 회차ID 열(S001~S004) ② 회차 열의 글자("대전 1차") ③ 접수번호 안의 S코드
-function detectSession(receiptNo, text) {
-  const valid = c => SESSIONS.some(s => s.code === c);
-  const t = String(text || '').replace(/\s/g, '');
-  const m = t.toUpperCase().match(/S\d{3}/);
-  if (m && valid(m[0])) return m[0];
-  if (t) {
-    for (const s of SESSIONS) {
-      const [city, num] = s.name.split(' ');
-      if (t.includes(city) && t.includes(num)) return s.code;
-    }
-    return '';                                       // 회차 열에 값이 있는데 모르는 회차(S_TEST 등)
-  }
-  const m2 = String(receiptNo || '').toUpperCase().match(/S\d{3}/);
-  return m2 && valid(m2[0]) ? m2[0] : '';
-}
-
-function normPhone(p) {
-  let d = String(p || '').replace(/\D/g, '');
-  if (d.startsWith('82') && d.length >= 11) d = '0' + d.slice(2);
-  if (/^1\d{8,9}$/.test(d)) d = '0' + d;          // 시트에서 앞자리 0이 빠진 경우
-  return d;
-}
-function formatPhone(p) {
-  const d = normPhone(p);
-  if (d.length === 11) return `${d.slice(0,3)}-${d.slice(3,7)}-${d.slice(7)}`;
-  if (d.length === 10) return `${d.slice(0,3)}-${d.slice(3,6)}-${d.slice(6)}`;
-  return p || '';
-}
-function maskPhone(p) {
-  const d = normPhone(p);
-  return d.length >= 10 ? `${d.slice(0,3)}-****-${d.slice(-4)}` : (p || '');
-}
-
-const statusOf = a => String(a.status || '').trim().toUpperCase();
-// 참석 가능: 정원 내 신청자는 CONFIRMED, 신청대기는 WAITING
-// (대기자 중 APPROVED는 이미 신청자 탭에 새 접수번호로 CONFIRMED 등록되어 있어 중복 제외)
-const isAllowed = a => a.waitlist ? statusOf(a) === 'WAITING' : statusOf(a) === 'CONFIRMED';
-const rosterBase = code => state.applicants.filter(a => isAllowed(a) && a.session === code);
-const attendFor = code => [...state.attend.values()].filter(r => r.session === code);
-const allApplicants = () => state.applicants.concat(state.waitlist, state.walkins);
-// 참석자 3분류: in 정원 내 신청자 / over 신청대기자 / walkin 현장접수자
-const CAT_LABEL = { in: '정원 내', over: '신청대기', walkin: '현장접수' };
-const CAT_PILL = { in: 'background:#eef0f3;color:#3b4552', over: 'background:#efe7fd;color:#5b21b6', walkin: 'background:#fff4d6;color:#8a5a00' };
-const catPill = c => `<span class="pill" style="${CAT_PILL[c]}">${CAT_LABEL[c]}</span>`;
-function catOf(r) {
-  const src = r.source || (r.rec && r.rec.source) || '';
-  const no = String((r.a && r.a.receiptNo) || r.receiptNo || '');
-  if (src === 'walkin' || no.startsWith('현장-')) return 'walkin';
-  if (src === 'waitlist' || /^WAIT_/i.test(no)) return 'over';
-  return 'in';
-}
-// 회차별 인원: 전체 = 정원 내(CONFIRMED) + 신청대기(WAITING) + 참석한 현장접수·타 회차 승인자
-function counts(code) {
-  const z = { in: 0, out: 0, all: 0, cin: 0, cover: 0, cwalk: 0 };
-  if (!code) return z;
-  const r = buildRoster(code), att = r.filter(x => x.rec);
-  return { in: att.length, out: r.length - att.length, all: r.length,
-           tin: r.filter(x => catOf(x) === 'in').length, tover: r.filter(x => catOf(x) === 'over').length,
-           twalk: r.filter(x => catOf(x) === 'walkin').length,
-           cin: att.filter(x => catOf(x) === 'in').length, cover: att.filter(x => catOf(x) === 'over').length,
-           cwalk: att.filter(x => catOf(x) === 'walkin').length };
-}
-const findApplicant = no => allApplicants().find(a => a.receiptNo === no);
-// 비고: 신청대기는 대기 순번(다른 회차면 원래 회차), 정원 내 추가 행은 타 회차 승인
-function sourceLabel(r) {
-  const c = catOf(r), a = r.a || r, sess = a.session || r.appliedSession, seq = a.seq || (r.rec && r.rec.seq) || r.seq;
-  if (c === 'walkin') return '현장 신청';
-  if (c === 'over') return `대기 ${seq || '?'}번${sess && sess !== r.sess ? ` (원래 신청: ${sessName(sess)})` : ''}`;
-  return `타 회차 승인 (원래 신청: ${sessName(sess) || '회차 미확인'})`;
-}
-
-function beep(ok = true) {
+async function post(body) {
+  const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 25000);
   try {
-    const ac = new (window.AudioContext || window.webkitAudioContext)();
-    const o = ac.createOscillator(), g = ac.createGain();
-    o.frequency.value = ok ? 880 : 220; g.gain.value = 0.08;
-    o.connect(g); g.connect(ac.destination); o.start();
-    setTimeout(() => { o.stop(); ac.close(); }, ok ? 120 : 300);
-  } catch (e) {}
+    const r = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body), signal: ctl.signal });
+    return await r.json();
+  } catch (e) { return { ok: false, error: 'network' }; } finally { clearTimeout(t); }
 }
-
-function download(name, text, type) {
-  const url = URL.createObjectURL(new Blob([text], { type }));
-  const a = document.createElement('a');
-  a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 2000);
+async function get(q) {
+  try { const r = await (await fetch(API_URL + '?' + new URLSearchParams(q))).json(); if (r.now) S.offset = r.now - Date.now(); return r; }
+  catch (e) { return { ok: false, error: 'network' }; }
 }
+const now = () => Date.now() + S.offset;
+const store = { get() { try { return JSON.parse(sessionStorage.getItem('who') || 'null'); } catch (e) { return null; } },
+                set(v) { try { v ? sessionStorage.setItem('who', JSON.stringify(v)) : sessionStorage.removeItem('who'); } catch (e) {} } };
+const W = ['일', '월', '화', '수', '목', '금', '토'];
+const seoul = ms => { const d = new Date(ms + 9 * 3600e3); return { y: d.getUTCFullYear(), m: d.getUTCMonth() + 1, d: d.getUTCDate(), w: W[d.getUTCDay()], h: d.getUTCHours(), mi: d.getUTCMinutes() }; };
+const p2 = n => String(n).padStart(2, '0');
+const dtText = ms => { if (!ms) return ''; const t = seoul(ms); return `${t.y}-${p2(t.m)}-${p2(t.d)} (${t.w}) ${p2(t.h)}:${p2(t.mi)}`; };
+const mdText = ms => { const t = seoul(ms); return `${t.m}월 ${t.d}일(${t.w})`; };
+function atDay(date, hm) {                           // 'YYYY-MM-DD' + 'HH:MM' (서울) → ms
+  const d = String(date).match(/(\d{4})\D+(\d{1,2})\D+(\d{1,2})/); if (!d) return NaN;
+  const [h, m] = String(hm).split(':').map(Number);
+  return Date.UTC(+d[1], +d[2] - 1, +d[3], h - 9, m);
+}
+const dateKo = date => { const ms = atDay(date, '12:00'); return isNaN(ms) ? (date || '') : mdText(ms); };
+const timeKo = hm => { const [h, m] = hm.split(':').map(Number); return `${h < 12 ? '오전' : '오후'} ${h > 12 ? h - 12 : h}:${p2(m)}`; };
+const phoneFmt = v => { const d = digits(v); return d.length === 11 ? `${d.slice(0, 3)}-${d.slice(3, 7)}-${d.slice(7)}` : d.length === 10 ? `${d.slice(0, 3)}-${d.slice(3, 6)}-${d.slice(6)}` : d; };
 
-const saveSettingsDb = () => DB.set('settings', state.settings).catch(() => {});
-
-/* ===================== 관리자 비밀번호 ===================== */
-const isUnlocked = () => Date.now() < state.adminUntil;
-function refreshAdminUi() { $('#btnLock').classList.remove('hidden'); }   // 잠금 버튼은 항상 표시
-setInterval(refreshAdminUi, 10000);
-
-// force=true면 잠금 해제 상태와 관계없이 항상 비밀번호를 다시 묻습니다 (삭제·초기화용)
-function askPin(reason, force = false) {
-  if (!force && isUnlocked()) { state.adminUntil = Date.now() + ADMIN_UNLOCK_MS; return Promise.resolve(true); }
-  return new Promise(resolve => {
-    const setMode = !state.settings.adminPin;
-    $('#pinTitle').textContent = setMode ? '관리자 비밀번호 설정' : '관리자 확인';
-    $('#pinDesc').textContent = setMode
-      ? '처음 사용하는 관리자 기능입니다. 사용할 비밀번호(숫자 4자리 이상)를 정해 주세요.'
-      : (reason || '관리자 비밀번호를 입력하세요.');
-    $('#pinInput').value = ''; $('#pinInput2').value = ''; $('#pinMsg').innerHTML = '';
-    $('#pinInput2').classList.toggle('hidden', !setMode);
-    $('#pinModal').classList.remove('hidden');
-    setTimeout(() => $('#pinInput').focus(), 30);
-
-    const err = m => { $('#pinMsg').innerHTML = `<div class="msg err">${esc(m)}</div>`; };
-    const close = ok => {
-      $('#pinModal').classList.add('hidden');
-      $('#pinOk').onclick = $('#pinCancel').onclick = $('#pinInput').onkeydown = $('#pinInput2').onkeydown = null;
-      if (ok) state.adminUntil = Date.now() + ADMIN_UNLOCK_MS;
-      refreshAdminUi();
-      resolve(ok);
-    };
-    const ok = async () => {
-      const v = $('#pinInput').value.trim();
-      if (setMode) {
-        if (!/^\d{4,}$/.test(v)) return err('숫자 4자리 이상으로 입력하세요.');
-        if (v !== $('#pinInput2').value.trim()) return err('두 번 입력한 비밀번호가 다릅니다.');
-        state.settings.adminPin = v; await saveSettingsDb(); pushSettings();
-        return close(true);
-      }
-      if (v === state.settings.adminPin) return close(true);
-      $('#pinInput').value = ''; err('비밀번호가 맞지 않습니다.');
-    };
-    const onKey = e => { if (e.key === 'Enter') ok(); if (e.key === 'Escape') close(false); };
-    $('#pinOk').onclick = ok; $('#pinCancel').onclick = () => close(false);
-    $('#pinInput').onkeydown = onKey; $('#pinInput2').onkeydown = onKey;
+/* ---------- 팝업 ---------- */
+function popup({ ico = 'ℹ️', title, body, yes = '확인', no = null }) {
+  return new Promise(res => {
+    $('#aIco').textContent = ico; $('#aTitle').textContent = title; $('#aBody').innerHTML = body;
+    $('#aYes').textContent = yes; $('#aNo').classList.toggle('hidden', !no); if (no) $('#aNo').textContent = no;
+    const m = $('#mAlert'); m.classList.remove('hidden');
+    const done = v => { m.classList.add('hidden'); $('#aYes').onclick = $('#aNo').onclick = null; res(v); };
+    $('#aYes').onclick = () => done(true); $('#aNo').onclick = () => done(false);
+    setTimeout(() => $('#aYes').focus(), 30);
   });
 }
 
-/* ===================== 화면 전환 ===================== */
-function go(id) {
-  state.view = id;
-  document.querySelectorAll('.view').forEach(v => v.classList.toggle('hidden', v.id !== id));
-  const navOf = { 'view-confirm': 'view-lookup', 'view-cert': 'view-lookup', 'view-walkin': 'view-lookup' };
-  document.querySelectorAll('nav [data-go]').forEach(b => b.classList.toggle('active', b.dataset.go === (navOf[id] || id)));
-  if (id === 'view-session') renderSessionPicker();
-  if (id === 'view-lookup') setTimeout(() => $('#q').focus(), 50);
-  if (id === 'view-walkin') openWalkinForm();
-  if (id === 'view-list') { if (!state.listSession) state.listSession = today() || SESSIONS[0].code; renderList(); }
-  if (id === 'view-approve') renderApprovals();
-  if (id === 'view-setup') { fillSettingsForm(); showImportInfo(); fillSyncForm(); }
-  window.scrollTo(0, 0);
+/* ---------- 머리말 ---------- */
+$('#hK').textContent = EVENT.kicker; $('#hT').innerHTML = EVENT.heroTitle; $('#hS').textContent = EVENT.heroSub;
+$('#tK').textContent = EVENT.titleKicker; $('#tT').textContent = EVENT.title; $('#gPhone').textContent = EVENT.phone;
+$('#foot').innerHTML = `${esc(EVENT.title.replace(' 참석 신청', ''))} 참석 신청 시스템<br>${esc(EVENT.contact)}`;
+document.title = EVENT.title;
+$('#fAgency').insertAdjacentHTML('beforeend', AGENCIES.map(a => `<option>${esc(a)}</option>`).join(''));
+
+/* ---------- 탭 ---------- */
+function tab(t) {
+  S.tab = t;
+  $$('[data-tab]').forEach(b => b.classList.toggle('active', b.dataset.tab === t));
+  ['apply', 'my', 'consult'].forEach(x => $('#tab-' + x).classList.toggle('hidden', x !== t));
+  if (history.replaceState) history.replaceState(null, '', t === 'apply' ? location.pathname + location.search : '#' + t);
+  if (t === 'my' && S.who && !S.my) loadMy();
+  if (t === 'consult' && S.who && !S.cme) loadConsult();
+  if (t === 'consult') refreshConsult();
 }
+$$('[data-tab]').forEach(b => b.onclick = () => tab(b.dataset.tab));
 
-function refreshHeader() {
-  const s = state.settings, t = today();
-  $('#hdrEvent').textContent = s.eventName || '설명회 접수데스크';
-  $('#hdrSub').textContent = s.desk || '';
-  $('#sessPillName').textContent = t ? sessName(t) : '회차 선택';
-  $('#lookupSess').textContent = t ? `현재 회차 · ${sessLabel(t)}` : '회차가 선택되지 않았습니다';
-  const c = counts(t);
-  $('#cntIn').textContent = c.in; $('#cntOut').textContent = c.out; $('#cntAll').textContent = c.all;
-  $('#cntAllBrk').textContent = t ? `(신청 ${c.tin || 0}명 · 대기 ${c.tover || 0}명${c.twalk ? ` · 현장 ${c.twalk}명` : ''})` : '';
-  $('#cntBrk').textContent = c.in ? `(정원 내 ${c.cin} · 신청대기 ${c.cover} · 현장 ${c.cwalk})` : '';
-  const pending = [...state.approvals.values()].filter(isPend).length;
-  $('#apBadge').textContent = pending || ''; $('#apBadge').dataset.n = pending;
-  document.title = `${t ? sessName(t) + ' - ' : ''}${s.eventName || '접수데스크'}`;
+/* =====================================================================
+   1. 설명회 신청
+   ===================================================================== */
+const PHASE = { open: ['접수 중', 'open'], wait: ['대기 접수', 'wait'], full: ['마감', 'closed'], closed: ['접수 마감', 'closed'], before: ['접수 예정', 'closed'] };
+async function loadReg() {
+  const r = await get({ action: 'r_board' });
+  if (!r.ok) { if (!S.reg) $('#sessList').innerHTML = '<div class="msg err">회차 정보를 불러오지 못했습니다. 잠시 후 새로고침해 주세요.</div>'; return; }
+  S.reg = r; renderReg();
 }
-
-/* ===================== 회차 선택 ===================== */
-function renderSessionPicker() {
-  $('#sessGrid').innerHTML = SESSIONS.map(s => {
-    const info = sessionInfo(s.code);
-    return `<button type="button" class="sess-card ${s.code === today() ? 'current' : ''}" data-pick-session="${s.code}">
-      <span class="sess-name">${esc(s.name)}</span>
-      <span class="sess-code">${s.code}${s.code === today() ? ' · 현재 회차' : ''}</span>
-      <span class="sess-meta">${esc(info.date || '일시 미입력')}<br>${esc(info.place || '')}</span>
-      <span class="sess-count">${(c => `참석 ${c.in} · 미참석 ${c.out} · 전체 ${c.all}`)(counts(s.code))}</span>
-    </button>`;
-  }).join('');
+function renderReg() {
+  const r = S.reg; if (!r) return;
+  $$('.cdays').forEach(x => x.textContent = r.cancelDaysBefore);
+  // 행사 일정 요약 (머리말)
+  const days = {}; r.sessions.forEach(s => { if (!s.at) return; const t = seoul(s.at); const k = `${t.y}. ${t.m}. ${t.d} (${t.w})`; days[k] = days[k] || (s.name.split(' ').pop()); });
+  $('#hD').textContent = Object.entries(days).map(([k, v]) => `${k} ${v}`).join(', ');
+  $('#hD').classList.toggle('hidden', !Object.keys(days).length);
+  const anyOpen = r.sessions.some(s => s.phase === 'open' || s.phase === 'wait' || s.phase === 'before');
+  $('#closedBox').innerHTML = anyOpen ? '' : `<div class="card closed"><b style="font-size:18px">모든 회차 접수가 마감되었습니다. 감사합니다.</b><p style="margin:8px 0 0">문의사항이 있으시면 연락주시기 바랍니다.<br><b>${esc(EVENT.contact)}</b></p></div>`;
+  $('#boardAt').textContent = '· ' + new Date(now()).toLocaleTimeString('ko-KR', { timeZone: 'Asia/Seoul', hour12: false }) + ' 기준';
+  if (S.sel && !r.sessions.some(s => s.id === S.sel && (s.phase === 'open' || s.phase === 'wait'))) S.sel = null;
+  $('#sessList').innerHTML = r.sessions.map(s => {
+    const [lab, cls] = PHASE[s.phase] || ['', 'closed'];
+    const can = s.phase === 'open' || s.phase === 'wait';
+    const pct = s.cap ? Math.min(100, Math.round(s.applied / s.cap * 100)) : 0;
+    const prio = s.phase === 'wait' && s.left > 0 ? '<span class="tag wait">대기자 우선 배정</span>' : '';
+    const wbox = (s.phase === 'wait' || s.phase === 'full' || s.waiting) && s.waitCap ? `<div class="wbox"><b>대기 접수 ${s.waiting} / ${s.waitCap}명</b>
+        <p>취소석은 대기 순서에 따라 이메일로 참석 여부를 여쭙니다. 대기 신청은 참석 확정이 아닙니다.</p>
+        ${s.phase === 'full' ? '<p><b>대기 접수도 마감되었습니다.</b></p>' : s.phase === 'closed' ? '<p><b>대기 접수 기간 종료</b></p>' : ''}</div>` : '';
+    const before = s.phase === 'before' && s.openAt ? `<div class="meta" style="color:var(--primary)">접수 시작: ${esc(dtText(s.openAt))}</div>` : '';
+    return `<button type="button" class="sess ${S.sel === s.id ? 'sel' : ''} ${can ? '' : 'off'}" data-sess="${esc(s.id)}" ${can ? '' : 'aria-disabled="true"'}>
+      <div class="h"><div><span class="nm">${esc(s.name)}</span><span class="tag ${cls}">${lab}</span>${prio}
+        <div class="meta">${esc(dtText(s.at))}</div><div class="meta">${esc(s.place)}</div>${before}</div>
+        <div class="left">잔여 좌석<b>${s.phase === 'wait' && s.left > 0 ? 0 : s.left}석</b></div></div>
+      <div class="bar"><i style="width:${pct}%"></i></div>
+      <div class="nums"><span>신청 ${s.applied}명</span><span>정원 ${s.cap}명</span></div>${wbox}</button>`;
+  }).join('') || '<p class="muted">열려 있는 회차가 없습니다.</p>';
+  renderSel();
 }
-
-async function pickSession(code) {
-  if (!await askPin(`${sessLabel(code)} 회차로 접수를 시작합니다.`)) return;
-  state.settings.session = code;
-  await saveSettingsDb();
-  state.listSession = code;
-  refreshHeader();
-  lookupMsg('');
-  go('view-lookup');
+function renderSel() {
+  const s = S.reg && S.reg.sessions.find(x => x.id === S.sel);
+  const btn = $('#btnApply');
+  if (!s) { $('#selBox').textContent = '신청할 회차를 선택해 주세요.'; btn.disabled = true; btn.textContent = '신청할 회차를 선택해 주세요'; return; }
+  const wait = s.phase === 'wait';
+  $('#selBox').innerHTML = `선택한 회차: <b>${esc(s.name)}</b> · ${esc(dtText(s.at))}${wait ? '<br><b style="color:var(--wait)">현재 정원이 차서 대기 신청으로 접수됩니다.</b>' : ''}`;
+  btn.disabled = false; btn.textContent = wait ? `${s.name} 대기 신청하기` : `${s.name} 참석 신청하기`;
 }
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-sess]');
+  if (!t || t.getAttribute('aria-disabled')) return;
+  S.sel = t.dataset.sess; renderReg();
+});
+setInterval(() => { if (S.tab === 'apply' && !document.hidden) loadReg(); }, 5000);
 
-/* ===================== 조회 ===================== */
-function lookupMsg(html, type = 'err') {
-  $('#lookupMsg').innerHTML = html ? `<div class="msg ${type}">${html}</div>` : '';
-}
+// 과제번호 조회
+$('#fProject').addEventListener('input', () => { S.proj = null; $('#projMsg').innerHTML = '<span style="color:#c2410c">조회 필요 · 과제번호 입력 후 조회해 주세요.</span>'; });
+$('#btnProject').onclick = async () => {
+  const no = $('#fProject').value.trim();
+  if (!no) return $('#projMsg').innerHTML = '<span style="color:var(--err)">과제번호를 입력해 주세요.</span>';
+  $('#btnProject').disabled = true;
+  const r = await post({ action: 'r_project', projectNo: no });
+  $('#btnProject').disabled = false;
+  if (!r.ok) return $('#projMsg').innerHTML = '<span style="color:var(--err)">조회하지 못했습니다. 잠시 후 다시 시도해 주세요.</span>';
+  if (!r.eligible) { S.proj = { no, ok: false }; return $('#projMsg').innerHTML = '<span style="color:var(--err)">✕ 신청 대상 과제가 아닙니다. 과제번호를 확인하거나 문의해 주세요.</span>'; }
+  S.proj = { no, ok: true };
+  $('#projMsg').innerHTML = '<span style="color:var(--ok);font-weight:700">✓ 신청 가능한 과제입니다.</span>';
+  const hit = AGENCY_HINT.find(([re]) => re.test(r.agency || ''));
+  if (hit && !$('#fAgency').value) $('#fAgency').value = AGENCIES[hit[1]];
+  $('#orgList').innerHTML = (r.orgs || []).map(o => `<option value="${esc(o)}">`).join('');
+  if ((r.orgs || []).length === 1 && !$('#fOrg').value) $('#fOrg').value = r.orgs[0];
+};
+$('#fPhone').addEventListener('input', e => { e.target.value = phoneFmt(digits(e.target.value).slice(0, 11)); });
 
-function extractQuery(raw) {
-  let s = String(raw || '').trim();
-  if (/^https?:\/\//i.test(s)) {           // QR이 주소 형태인 경우 (?no=접수번호)
-    try {
-      const u = new URL(s);
-      s = u.searchParams.get('no') || u.searchParams.get('receiptNo') || u.searchParams.get('phone') || s;
-    } catch (e) {}
-  }
-  return s.trim();
-}
-
-function handleQuery(raw) {
-  const q = extractQuery(raw);
-  if (!q) return;
-  if (!today()) return go('view-session');
-  if (!state.applicants.length) return lookupMsg('신청자 명단이 없습니다. [설정]에서 명단을 먼저 불러오세요.');
-
-  let matches = allApplicants().filter(a => a.receiptNo.toLowerCase() === q.toLowerCase());
-  if (!matches.length) {
-    const p = normPhone(q);
-    if (p.length >= 10) matches = allApplicants().filter(a => normPhone(a.phone) === p);
-  }
-  matches = matches.filter(isAllowed);                 // CONFIRMED만 화면에 표시
-
-  if (!matches.length) {
-    beep(false);
-    return lookupMsg(`<b>${esc(q)}</b> — 참석 확인이 가능한 신청 내역이 없습니다. 번호를 다시 확인해 주세요.`);
-  }
-  if (matches.length === 1) return openApplicant(matches[0]);
-
-  const t = today();
-  matches.sort((a, b) => (b.session === t) - (a.session === t));
-  lookupMsg(`<div style="margin-bottom:6px"><b>여러 건이 조회되었습니다.</b> 해당 신청을 선택하세요.</div>` +
-    matches.map(a => `
-      <div class="choice">
-        <div><b>${esc(a.name)}</b> · ${esc(a.org)}<br>
-          <span class="muted" style="font-size:14px">${esc(a.receiptNo)} · ${a.walkin ? '현장 신청' : esc(sessLabel(a.session))}${a.waitlist ? ` · 신청대기 ${esc(a.seq)}번` : ''}${!a.walkin && a.session !== t ? ' · 타 회차' : ''}${state.attend.has(key(t, a.receiptNo)) ? ' · 참석완료' : ''}</span></div>
-        <button type="button" class="small" data-open="${esc(a.receiptNo)}">선택</button>
-      </div>`).join(''), 'warn');
-}
-
-function openApplicant(a) {
-  const t = today();
-  if (!t) return go('view-session');
-  if (!isAllowed(a)) { beep(false); go('view-lookup'); return lookupMsg('참석 확인이 가능한 신청 내역이 없습니다.'); }
-
-  const id = key(t, a.receiptNo);
-  const done = state.attend.get(id);
-  if (done) {
-    beep(false);
-    go('view-lookup');
-    return lookupMsg(`<b>${esc(a.name)}</b>님은 이 회차에 이미 참석 처리되었습니다. (${esc(done.checkinAt)} · ${esc(done.desk)}${done.proxyName ? ` · 대리 참석: ${esc(done.proxyName)}` : ''})
-      <div class="btns"><button type="button" class="small" data-cert="${esc(id)}">확인증 다시 보기</button></div>`, 'warn');
-  }
-
-  if (a.walkin || a.waitlist || a.session !== t) {    // 현장 신청자·신청대기·다른 회차 신청자 → 관리자 승인 필요
-    const ap = state.approvals.get(id);
-    if (ap && ap.status === 'approved') return openConfirm(a, true);
-    beep(false);
-    go('view-lookup');
-    const applied = a.walkin ? '<b>현장 신청자</b>입니다'
-      : a.waitlist ? `<b>${esc(sessLabel(a.session))}</b> <b>신청대기 ${esc(a.seq)}번</b> 신청자입니다`
-      : a.session ? `<b>${esc(sessLabel(a.session))}</b> 신청자입니다` : '신청 회차를 확인할 수 없습니다';
-    const why = a.waitlist && a.session === t ? '대기 신청은 참석 확정이 아니어서, 잔여석 확인 후 <b>관리자 승인</b>이 필요합니다.'
-      : `현재 회차(<b>${esc(sessLabel(t))}</b>)에 참석하려면 <b>관리자 승인</b>이 필요합니다.`;
-    const btnText = a.walkin ? '관리자에게 참석 승인 요청 등록하기'
-      : a.waitlist && a.session === t ? '관리자에게 참석 승인 요청하기' : '관리자에게 참석 일정 변경 승인 요청하기';
-    let status = '';
-    if (ap && isPend(ap)) status = `<div style="margin-top:6px">⏳ 승인 요청됨 (${esc(ap.requestedAt)}) · 관리자 확인 대기 중</div>`;
-    if (ap && ap.status === 'rejected') status = `<div style="margin-top:6px">✕ 이전 요청이 거절되었습니다 (${esc(ap.decidedAt)})</div>`;
-    return lookupMsg(`<b>${esc(a.name)}</b>님(${esc(a.org)})은 ${applied}.<br>
-      ${why}${status}
-      ${!ap || ap.status === 'rejected' ? `<div class="btns"><button type="button" class="small primary" data-req="${esc(a.receiptNo)}">${btnText}</button></div>` : ''}`, 'warn');
-  }
-  beep(true);
-  openConfirm(a, false);
-}
-
-function openConfirm(a, approved) {
-  const t = today();
-  state.current = { a, approved };
-  $('#confirmInfo').innerHTML = `
-    <div class="who"><div class="name">${esc(a.name)} 님</div><div class="org">${esc(a.org)}</div></div>
-    <dl class="kv">
-      <dt>접수번호</dt><dd>${esc(a.receiptNo)}</dd>
-      <dt>참석 회차</dt><dd>${esc(sessLabel(t))}</dd>
-      <dt>구분</dt><dd>${a.walkin ? '현장접수' : a.waitlist ? `신청대기 (${esc(a.seq)}번)` : '정원 내'}</dd>
-      ${!a.walkin && a.session !== t ? `<dt>신청 회차</dt><dd>${esc(sessLabel(a.session))}</dd>` : ''}
-      ${a.specOrg ? `<dt>전문기관</dt><dd>${esc(a.specOrg)}</dd>` : ''}
-      ${a.projectNo ? `<dt>과제번호</dt><dd>${esc(a.projectNo)}</dd>` : ''}
-      ${a.phone ? `<dt>휴대폰번호</dt><dd>${esc(maskPhone(a.phone))}</dd>` : ''}
-    </dl>`;
-  $('#confirmWarn').innerHTML = !approved ? ''
-    : `<div class="msg ok">관리자 승인으로 ${a.walkin ? '현장 신청자' : a.waitlist ? '신청대기자' : '다른 회차 신청자'}의 참석을 확인합니다.</div>`;
-  $('#confirmMsg').innerHTML = '';
-  $('#proxyWrap').classList.toggle('hidden', !!a.walkin);          // 현장 신청은 본인이 직접 작성하므로 대리 없음
-  $('#pxOn').checked = false; setProxyUi();
-  ['#pxName', '#pxPhone', '#pxEmailId', '#pxEmailDom'].forEach(x => $(x).value = '');
-  go('view-confirm');
-  requestAnimationFrame(sizeSig);
-}
-
-function setProxyUi() {
-  const on = $('#pxOn').checked;
-  $('#pxBox').classList.toggle('hidden', !on);
-  $('#sigLabel').textContent = on ? '대리인께서 아래 칸에 서명해 주세요' : '아래 칸에 서명해 주세요';
-  if (on) setTimeout(() => $('#pxName').focus(), 30);
-}
-// 확인증에 쓰는 이름: 대리 참석이면 '신청자 (대리 참석: 대리인)'
-const certName = rec => rec.proxyName ? `${rec.name} (대리 참석: ${rec.proxyName})` : rec.name;
-const rosterName = rec => rec && rec.proxyName ? ` (대리: ${rec.proxyName})` : '';
-
-/* ===================== 현장 신청 ===================== */
-function openWalkinForm() {
-  if (!today()) return go('view-session');
-  $('#walkinSess').textContent = `현재 회차 · ${sessLabel(today())}`;
-  ['#wName', '#wPhone', '#wEmail', '#wOrg', '#wSpecOrg', '#wProject'].forEach(s => $(s).value = '');
-  $('#wAgree').checked = false;
-  $('#walkinMsg').innerHTML = '';
-  setTimeout(() => $('#wName').focus(), 50);
-}
-
-function nextWalkinNo() {
-  const desk = (state.settings.desk || 'D').replace(/\s/g, '');
-  const prefix = `현장-${today()}-${desk}-`;
-  let n = state.walkins.filter(w => w.receiptNo.startsWith(prefix)).length + 1;
-  while (findApplicant(prefix + String(n).padStart(3, '0'))) n++;
-  return prefix + String(n).padStart(3, '0');
-}
-
-async function submitWalkin() {
-  const t = today();
-  if (!t) return go('view-session');
-  const name = $('#wName').value.trim(), phone = $('#wPhone').value.trim();
-  const org = $('#wOrg').value.trim(), projectNo = $('#wProject').value.trim(), specOrg = $('#wSpecOrg').value.trim();
-  const email = $('#wEmail').value.trim();
-  const err = m => { $('#walkinMsg').innerHTML = `<div class="msg err">${esc(m)}</div>`; };
-  if (!name) return err('성명을 입력해 주세요.');
-  if (normPhone(phone).length < 10) return err('휴대폰번호를 정확히 입력해 주세요.');
-  if (email && !isEmail(email)) return err('이메일 주소 형식을 확인해 주세요.');
-  if (!org) return err('연구개발기관명을 입력해 주세요.');
-  if (!specOrg) return err('전문기관을 선택해 주세요.');
-  if (!$('#wAgree').checked) return err('개인정보 수집·이용에 동의해 주세요.');
-
-  const p = normPhone(phone);
-  // 이미 사전 신청(CONFIRMED)한 사람이면 일반 조회로 안내
-  if (state.applicants.concat(state.waitlist).some(a => isAllowed(a) && normPhone(a.phone) === p)) {   // 정원 내·신청대기 신청 내역이 있으면 그쪽으로
-    go('view-lookup');
-    $('#q').value = p;
-    lookupMsg('이미 사전 신청 내역이 있습니다. 아래에서 확인해 주세요.', 'warn');
-    return setTimeout(() => handleQuery(p), 600);
-  }
-  // 같은 회차에 이미 현장 신청한 경우 기존 신청으로 진행
-  const dup = state.walkins.find(w => w.session === t && normPhone(w.phone) === p);
-  if (dup) return openApplicant(dup);
-
-  const a = {
-    receiptNo: nextWalkinNo(), name, org, specOrg, projectNo, phone: normPhone(phone), email,   // 휴대폰은 시트와 같은 형식(숫자만)
-    status: 'CONFIRMED', session: t, walkin: true,
-    createdAt: fmt(new Date()), desk: state.settings.desk || '',
-  };
-  state.walkins.push(a);
-  await DB.set('walkins', state.walkins).catch(() => alert('현장 신청 저장에 실패했습니다.'));
-  queue({ action: 'walkin', rec: a });
-  openApplicant(a);
-  lookupMsg(`<b>${esc(a.name)}</b>님의 현장 신청이 접수되었습니다. (접수번호 ${esc(a.receiptNo)})<br>
-    참석 확인을 하려면 <b>관리자 승인</b>이 필요합니다.
-    <div class="btns"><button type="button" class="small primary" data-req="${esc(a.receiptNo)}">관리자에게 참석 승인 요청 등록하기</button></div>`, 'ok');
-}
-
-/* ===================== 승인 ===================== */
-// 'reopen' = 관리자가 승인/거절을 취소해 다시 대기로 돌린 상태 (시트가 늦게 온 '대기' 요청을 막는 규칙과 겹치지 않게 따로 둠)
-const isPend = x => x && (x.status === 'pending' || x.status === 'reopen');
-function newApproval(a) {
-  const now = new Date();
-  return {
-    id: key(today(), a.receiptNo), session: today(), receiptNo: a.receiptNo,
-    name: a.name, org: a.org, appliedSession: a.walkin ? '' : a.session, walkin: !!a.walkin,
-    waitlist: !!a.waitlist, seq: a.seq || '', status: 'pending',
-    requestedAt: fmt(now), requestedISO: now.toISOString(), decidedAt: '', desk: state.settings.desk || '',
-  };
-}
-
-async function requestApproval(no) {
-  const a = findApplicant(no);
-  if (!a) return;
-  const x = newApproval(a);
-  state.approvals.set(x.id, x);
-  await DB.put('approvals', x).catch(() => {});
-  queue({ action: 'approval', rec: x });
-  refreshHeader();
-  lookupMsg(`<b>${esc(a.name)}</b>님의 승인 요청을 등록했습니다.<br>관리자가 [승인 관리]에서 승인하면 그 화면의 [서명 진행] 또는 다시 조회로 접수할 수 있습니다.<br><b>잠시만 기다려주세요.</b>`, 'ok');
-}
-
-async function setDecision(id, status) {
-  const x = state.approvals.get(id);
-  if (!x) return;
-  x.status = status; x.decidedAt = fmt(new Date());
-  await DB.put('approvals', x).catch(() => {});
-  queue({ action: 'approval', rec: x });
-  refreshHeader();
-}
-
-
-function renderApprovals() {
-  const t = today();
-  if (!state.apFilter) state.apFilter = 'ALL';
-  if (!state.apKind) state.apKind = 'all';
-  $('#apFilter').innerHTML = `<option value="ALL">전체 회차</option>` + SESSIONS.map(s =>
-    `<option value="${s.code}" ${s.code === state.apFilter ? 'selected' : ''}>${esc(s.name)} (${s.code})${s.code === t ? ' · 현재' : ''}</option>`).join('');
-  $('#apFilter').value = state.apFilter;
-  document.querySelectorAll('[data-apkind]').forEach(b => b.classList.toggle('active', b.dataset.apkind === state.apKind));
-
-  const kindOf = x => x.walkin ? 'walkin' : x.waitlist ? 'over' : 'other';
-  const list = [...state.approvals.values()]
-    .filter(x => state.apFilter === 'ALL' || x.session === state.apFilter)
-    .filter(x => state.apKind === 'all' || kindOf(x) === state.apKind)
-    .sort((a, b) => (b.requestedISO || '').localeCompare(a.requestedISO || ''));
-  const pend = list.filter(isPend);
-  const done = list.filter(x => !isPend(x));
-  $('#apPendN').textContent = pend.length || ''; $('#apPendN').dataset.n = pend.length;
-
-  const kindPill = x => x.walkin ? catPill('walkin') : x.waitlist ? catPill('over')
-    : '<span class="pill" style="background:var(--primary-bg);color:var(--primary)">회차 변경</span>';
-  const route = x => x.walkin ? `현장 신청 → <b>${esc(sessName(x.session))}</b>`
-    : x.waitlist ? `<b>${esc(sessName(x.appliedSession))}</b> 대기 <b>${esc(x.seq)}번</b> → <b>${esc(sessName(x.session))}</b> 참석`
-    : `<b>${esc(sessName(x.appliedSession) || '회차 미확인')}</b> 신청 → <b>${esc(sessName(x.session))}</b> 참석`;
-
-  $('#apPending').innerHTML = pend.length ? pend.map(x => `
-    <div class="ap-card">
-      <div><div class="nm">${kindPill(x)} ${esc(x.name)} <span class="muted" style="font-size:15px;font-weight:400">${esc(x.org)}</span></div>
-        <div class="muted" style="font-size:14px">${route(x)} · ${esc(x.receiptNo)} · 요청 ${esc((x.requestedAt || '').slice(5))} ${esc(x.desk)}${x.status === 'reopen' ? ` · <b style="color:var(--warn)">승인 취소 → 다시 대기 (${esc((x.reopenedAt || '').slice(5))})</b>` : ''}</div></div>
-      <div style="display:flex;gap:8px">
-        <button type="button" class="danger" data-decide="rejected" data-id="${esc(x.id)}">거절</button>
-        <button type="button" class="primary" data-decide="approved" data-id="${esc(x.id)}">승인</button>
-      </div>
-    </div>`).join('') : '<p class="muted" style="margin:0">대기 중인 요청이 없습니다.</p>';
-
-  $('#apDone').innerHTML = done.length ? done.map(x => {
-    const attended = state.attend.has(x.id);
-    const back = `<button type="button" class="small" data-reopen="${esc(x.id)}">${x.status === 'approved' ? '승인 취소' : '대기로 되돌리기'}</button>`;
-    const action = x.status !== 'approved' ? back
-      : attended ? '<span class="pill ok">참석 완료</span>'
-      : (x.session === t ? `<button type="button" class="small primary" data-sign="${esc(x.receiptNo)}">서명 진행</button> ` : '<span class="pill no">미참석</span> ') + back;
-    return `<tr><td class="nw">${kindPill(x)}</td><td class="rno">${esc(x.receiptNo)}</td>
-      <td class="nw">${x.walkin ? '-' : esc(sessName(x.appliedSession) || '회차 미확인') + (x.waitlist ? ` (대기 ${esc(x.seq)}번)` : '')}</td><td class="nw">${esc(sessName(x.session))}</td>
-      <td class="nw">${esc(x.name)}</td><td class="org">${esc(x.org)}</td>
-      <td class="nw">${x.status === 'approved' ? '<span class="pill ok">승인</span>' : '<span class="pill err">거절</span>'}</td>
-      <td class="nw">${esc(x.decidedAt)}</td><td class="nw">${action}</td></tr>`;
-  }).join('') : '<tr><td colspan="9" class="empty">처리 내역이 없습니다.</td></tr>';
-}
-
-/* ===================== 서명 패드 ===================== */
-const sigPad = $('#sigPad');
-const sctx = sigPad.getContext('2d');
-let drawing = false, inked = 0, last = null;
-
-function sizeSig() {
-  const r = sigPad.getBoundingClientRect();
-  const dpr = window.devicePixelRatio || 1;
-  sigPad.width = Math.round(r.width * dpr);
-  sigPad.height = Math.round(r.height * dpr);
-  sctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  sctx.lineWidth = 3; sctx.lineCap = 'round'; sctx.lineJoin = 'round';
-  sctx.strokeStyle = '#111'; sctx.fillStyle = '#111';
-  inked = 0; $('#sigHint').style.display = '';
-}
-const sigPos = e => { const r = sigPad.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
-
-sigPad.addEventListener('pointerdown', e => {
+const AERR = {
+  network: '인터넷 연결을 확인한 뒤 다시 시도해 주세요.', input: '필수 항목을 모두 정확히 입력해 주세요.', consent: '개인정보 수집·이용에 동의해 주세요.',
+  project: '신청 대상 과제가 아닙니다. 과제번호를 확인해 주세요.', session: '회차를 다시 선택해 주세요.', closed: '접수가 마감된 회차입니다.',
+};
+$('#applyForm').onsubmit = async e => {
   e.preventDefault();
-  sigPad.setPointerCapture(e.pointerId);
-  drawing = true; last = sigPos(e);
-  sctx.beginPath(); sctx.arc(last.x, last.y, 1.4, 0, Math.PI * 2); sctx.fill();
-  $('#sigHint').style.display = 'none';
-});
-sigPad.addEventListener('pointermove', e => {
-  if (!drawing) return;
-  const p = sigPos(e);
-  sctx.beginPath(); sctx.moveTo(last.x, last.y); sctx.lineTo(p.x, p.y); sctx.stroke();
-  inked += Math.hypot(p.x - last.x, p.y - last.y);
-  last = p;
-});
-['pointerup', 'pointercancel', 'pointerleave'].forEach(t => sigPad.addEventListener(t, () => drawing = false));
-
-function sigDataUrl() {                       // 저장 용량을 줄이기 위해 480x240으로 축소
-  const t = document.createElement('canvas');
-  t.width = 480; t.height = 240;
-  t.getContext('2d').drawImage(sigPad, 0, 0, 480, 240);
-  return t.toDataURL('image/png');
-}
-
-/* ===================== 참석 확인 ===================== */
-async function submitCheckin() {
-  const cur = state.current;
-  if (!cur) return go('view-lookup');
-  if (inked < 30) {
-    $('#confirmMsg').innerHTML = '<div class="msg err">서명을 해주세요.</div>';
-    return;
-  }
-  const a = cur.a, t = today();
-  let proxy = null;
-  if ($('#pxOn').checked && !a.walkin) {
-    const pn = $('#pxName').value.trim(), pp = $('#pxPhone').value.trim(), pe = ($('#pxEmailId').value.trim() + '@' + $('#pxEmailDom').value.trim()).replace(/\s/g, '');
-    const bad = !pn ? '대리인 성명을 입력해 주세요.' : !/^0\d{9,10}$/.test(pp) ? '대리인 휴대폰번호를 숫자 10~11자리로 입력해 주세요.'
-      : !isEmail(pe) ? '대리인 이메일 주소를 입력해 주세요.' : '';
-    if (bad) { $('#confirmMsg').innerHTML = `<div class="msg err">${bad}</div>`; return; }
-    proxy = { proxyName: pn, proxyPhone: pp, proxyEmail: pe };
-  }
-  const btn = $('#btnSubmit');
-  btn.disabled = true;
-  const now = new Date();
-  const rec = {
-    id: key(t, a.receiptNo), session: t, appliedSession: a.walkin ? '' : a.session, approved: !!cur.approved,
-    source: a.walkin ? 'walkin' : a.waitlist ? 'waitlist' : (cur.approved ? 'other' : ''),
-    seq: a.seq || '',
-    receiptNo: a.receiptNo, name: a.name, org: a.org, specOrg: a.specOrg || '', projectNo: a.projectNo, phone: a.phone, email: a.email || '',
-    checkinAt: fmt(now), checkinISO: now.toISOString(),
-    desk: state.settings.desk || '', sig: sigDataUrl(), tk: randTk(),
-    ...(proxy || {}),
-  };
-  if (syncOn()) {                                   // 시트에 먼저 기록 (다른 데스크와 중복 방지)
-    btn.textContent = '저장 중…';
-    try {
-      const r = await api({ action: 'checkin', rec, ts: Date.now() });
-      if (r.exists && r.exists.checkinISO !== rec.checkinISO) {
-        state.attend.set(r.exists.id, r.exists);
-        await DB.put('attend', r.exists).catch(() => {});
-        btn.disabled = false; btn.textContent = '참석 확인';
-        refreshHeader();
-        $('#confirmMsg').innerHTML = `<div class="msg warn"><b>${esc(a.name)}</b>님은 ${esc(r.exists.desk)}에서 이미 참석 처리되었습니다. (${esc(r.exists.checkinAt)})</div>`;
-        return;
-      }
-      if (!r.ok) throw new Error(r.error || '저장 실패');
-      state.syncState = 'ok';
-    } catch (e) {
-      if (e.fatal) alert(e.message);
-      state.outbox.push({ action: 'checkin', rec, ts: Date.now() });   // 연결이 안 되면 기기에 두었다가 나중에 전송
-      await DB.set('outbox', state.outbox).catch(() => {});
-      state.syncState = 'off';
+  const f = { session: S.sel, projectNo: $('#fProject').value.trim(), agency: $('#fAgency').value, org: $('#fOrg').value.trim(),
+    name: $('#fName').value.trim(), phone: digits($('#fPhone').value), email: $('#fEmail').value.trim(), consent: $('#fConsent').checked };
+  const bad = !f.session ? '신청할 회차를 선택해 주세요.' : !f.projectNo ? '과제번호를 입력해 주세요.'
+    : !(S.proj && S.proj.no === f.projectNo) ? '과제번호 [조회]를 눌러 신청 가능 여부를 확인해 주세요.' : !S.proj.ok ? AERR.project
+    : !f.agency ? '전문기관을 선택해 주세요.' : !f.org ? '연구개발기관명을 입력해 주세요.' : !f.name ? '성명을 입력해 주세요.'
+    : !/^0\d{9,10}$/.test(f.phone) ? '휴대폰번호를 정확히 입력해 주세요.' : !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email) ? '이메일 주소를 정확히 입력해 주세요.'
+    : !f.consent ? AERR.consent : '';
+  if (bad) return $('#applyMsg').innerHTML = `<div class="msg err">${bad}</div>`;
+  $('#applyMsg').innerHTML = '';
+  const s = S.reg.sessions.find(x => x.id === f.session);
+  const ok = await popup({ ico: '📝', title: '신청 내용을 확인해 주세요', yes: '신청하기', no: '수정하기',
+    body: `<dl class="kv" style="text-align:left"><dt>회차</dt><dd><b>${esc(s.name)}</b> · ${esc(dtText(s.at))}</dd><dt>성명</dt><dd>${esc(f.name)}</dd>
+      <dt>휴대폰</dt><dd>${esc(phoneFmt(f.phone))}</dd><dt>이메일</dt><dd>${esc(f.email)}</dd><dt>기관</dt><dd>${esc(f.org)}</dd></dl>
+      ${s.phase === 'wait' ? '<p style="color:var(--wait)"><b>대기 신청</b>으로 접수됩니다. 대기 신청은 참석 확정이 아닙니다.</p>' : ''}` });
+  if (!ok) return;
+  const btn = $('#btnApply'); btn.disabled = true; btn.textContent = '신청 중…';
+  const r = await post({ action: 'r_apply', ...f });
+  await loadReg();
+  if (r.ok) {
+    S.who = { name: f.name, phone: f.phone }; store.set(S.who); S.my = S.cme = null; syncWhoUi();
+    $('#applyForm').reset(); S.proj = null; S.sel = null; renderReg();
+    $('#projMsg').innerHTML = '<span style="color:#c2410c">조회 필요 · 과제번호 입력 후 조회해 주세요.</span>';
+    if (r.kind === 'confirmed') {
+      const go = await popup({ ico: '🎉', title: '참석 신청이 완료되었습니다', yes: '1:1 상담 신청하기', no: '닫기',
+        body: `<div class="muted">접수번호</div><div class="rno">${esc(r.receiptNo)}</div>
+          <p><b>${esc(s.name)}</b> · ${esc(dtText(s.at))}<br>${esc(s.place)}</p>
+          <p class="muted" style="font-size:14px">신청 내역은 [내 신청 조회·취소]에서 성명과 휴대폰번호로 확인할 수 있습니다.</p>
+          <p style="background:var(--primary-bg);border-radius:10px;padding:10px;font-size:14px">설명회 참석자는 회계법인 전문가와 <b>1:1 대면 상담</b>(30분)을 신청할 수 있습니다.</p>` });
+      if (go) tab('consult');
+    } else {
+      await popup({ ico: '⏳', title: '대기 신청이 접수되었습니다', body: `<div class="muted">대기 접수번호</div><div class="rno">${esc(r.receiptNo)}</div>
+        <p><b>${esc(s.name)}</b> · 대기 <b>${r.order}번</b></p>
+        <p class="muted" style="font-size:14px">취소석이 생기면 대기 순서에 따라 이메일로 참석 여부를 여쭙니다.<br>대기 신청은 참석 확정이 아닙니다.</p>` });
     }
-    btn.textContent = '참석 확인';
-    updateSyncUi();
-  }
-  try { await DB.put('attend', rec); }
-  catch (e) { alert('브라우저 저장에 실패했습니다. 화면을 닫기 전에 [참석자 명단]에서 CSV/참석자 명단을 꼭 저장하세요.'); }
-  state.attend.set(rec.id, rec);
-  state.current = null;
-  btn.disabled = false;
-  refreshHeader();
-  const cb = consultBookingOf(a);
-  if (cb) await consultBookingNotice(cb);                       // 1:1 상담 신청자: 상담 시각 안내
-  else if (isConsultAgency(a.specOrg)) await consultNotice();   // 농림식품기술기획평가원: 상담 안내 후 확인증
-  showCert(rec);
-}
-// 1:1 상담 신청 내역 (상담 신청 페이지에서 받은 것, 시트로 동기화)
-const cPKey = (n, p) => String(n || '').replace(/\s/g, '') + '|' + normPhone(p);
-function consultBookingOf(a) {
-  if (!state.consults) return null;
-  const k = cPKey(a.name, a.phone);
-  return [...state.consults.values()].find(c => c.status === 'active' &&
-    ((a.receiptNo && c.receiptNo === a.receiptNo) || c.personKey === k)) || null;
-}
-function consultWhen(c) {
-  const d = (state.consultDays || []).find(x => x.id === c.day);
-  const m = d && String(d.date).match(/(\d{4})\D+(\d{1,2})\D+(\d{1,2})/);
-  const [h, mi] = String(c.slot).split(':').map(Number);
-  const early = h * 60 + mi - 5;
-  return { date: m ? `${+m[2]}월 ${+m[3]}일` : '', time: `${h}시 ${String(mi).padStart(2, '0')}분`,
-           early: `${Math.floor(early / 60)}시 ${String(early % 60).padStart(2, '0')}분`, place: d ? d.place : '' };
-}
-function consultBookingNotice(c) {
-  const w = consultWhen(c);
-  $('#cbWhen').textContent = `${w.date} ${w.time}`.trim();
-  $('#cbEarly').textContent = w.early;
-  return new Promise(res => {
-    const m = $('#consultBookModal'), ok = $('#consultBookOk');
-    m.classList.remove('hidden');
-    setTimeout(() => ok.focus(), 30);
-    ok.onclick = () => { m.classList.add('hidden'); ok.onclick = null; res(); };
-  });
-}
-// 대면 컨설팅 대상 전문기관
-const isConsultAgency = v => /농림식품기술기획평가원|IPET/i.test(String(v || ''));
-function consultNotice() {
-  return new Promise(res => {
-    const m = $('#consultModal'), ok = $('#consultOk');
-    m.classList.remove('hidden');
-    setTimeout(() => ok.focus(), 30);
-    ok.onclick = () => { m.classList.add('hidden'); ok.onclick = null; res(); };
-  });
-}
-
-/* ===================== 참석확인증 (이미지) ===================== */
-const loadImg = src => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; });
-const CERT_FONT = '"Pretendard","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif';
-
-// 발급처 + (직인생략)을 테두리 안에 함께 가운데 정렬 (길면 글씨를 줄임)
-function drawIssuer(g, text, y, FONTV) {
-  const W = 900, MAXW = 680, GAP = 12;
-  g.font = `22px ${FONTV}`; const lw = g.measureText('(직인생략)').width;
-  let size = 36, tw;
-  for (; size >= 22; size -= 2) { g.font = `bold ${size}px ${FONTV}`; tw = g.measureText(text).width; if (tw + GAP + lw <= MAXW) break; }
-  tw = Math.min(tw, MAXW - GAP - lw);
-  const x0 = W / 2 - (tw + GAP + lw) / 2;
-  g.textAlign = 'left'; g.fillStyle = '#111'; g.fillText(text, x0, y, tw);
-  g.font = `22px ${FONTV}`; g.fillStyle = '#aaa'; g.fillText('(직인생략)', x0 + tw + GAP, y - 2);
-  g.textAlign = 'center';
-}
-
-async function drawCertificate(rec) {
-  const s = state.settings, info = sessionInfo(rec.session);
-  const W = 900, H = 1270;
-  const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
-  const g = cv.getContext('2d');
-
-  g.fillStyle = '#fff'; g.fillRect(0, 0, W, H);
-  g.strokeStyle = '#1f3a5f';
-  g.lineWidth = 6; g.strokeRect(30, 30, W - 60, H - 60);
-  g.lineWidth = 2; g.strokeRect(46, 46, W - 92, H - 92);
-
-  g.textAlign = 'center'; g.fillStyle = '#111';
-  g.font = `bold 64px ${CERT_FONT}`; g.fillText('참 석 확 인 증', W / 2, 190);
-
-  const rows = [
-    ['성      명', certName(rec)], ['소속기관', rec.org], ['과제번호', rec.projectNo],
-    ['설 명 회', s.eventName], ['회      차', sessName(rec.session) || rec.session], ['일      시', info.date],
-    ['장      소', info.place], ['참석확인', String(rec.checkinAt || '').slice(0, 10)],
-  ].filter(([, v]) => v);
-  g.textAlign = 'left'; g.font = `30px ${CERT_FONT}`;
-  rows.forEach(([k, v], i) => {
-    const y = 340 + i * 62;
-    g.fillStyle = '#666'; g.fillText(k, 120, y);
-    g.fillStyle = '#111'; g.fillText(String(v), 300, y, W - 400);
-  });
-
-  g.textAlign = 'center'; g.fillStyle = '#111'; g.font = `30px ${CERT_FONT}`;
-  g.fillText('위 사람은 위 설명회에 참석하였음을 확인합니다.', W / 2, 875, W - 160);
-
-  g.font = `22px ${CERT_FONT}`; g.fillStyle = '#666'; g.fillText(rec.proxyName ? '대리인 서명' : '참석자 서명', W / 2, 935);
-  try { g.drawImage(await loadImg(rec.sig), W / 2 - 130, 948, 260, 130); } catch (e) {}
-
-  g.fillStyle = '#111'; g.font = `28px ${CERT_FONT}`;
-  g.fillText(fmtKo(new Date(rec.checkinISO)), W / 2, 1140);
-  if (s.issuer) drawIssuer(g, s.issuer, 1195, CERT_FONT);    // 직인 대신 항상 연하게 (직인생략)
-  return cv.toDataURL('image/jpeg', 0.85);
-}
-
-async function showCert(rec) {
-  go('view-cert');
-  const img = $('#certImg');
-  img.removeAttribute('src');
-  img.src = await drawCertificate(rec);
-  renderCertQr(rec);
-  renderCertMail(rec);
-}
-
-/* ===================== 참석 확인증 이메일 ===================== */
-const isEmail = v => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(v || '').trim());
-function maskEmail(v) {
-  const [id, dom] = String(v).split('@');
-  return (id.length <= 3 ? id.slice(0, 1) + '**' : id.slice(0, 3) + '*'.repeat(Math.min(5, id.length - 3))) + '@' + dom;
-}
-function certEmailOf(rec) {
-  if (rec.proxyName) return (rec.proxyEmail || '').trim();          // 대리 참석이면 대리인 이메일로
-  const a = findApplicant(rec.receiptNo);
-  return (rec.email || (a && a.email) || '').trim();
-}
-// 이메일로 받기 = 신청만 받아 두고, 행사 종료 후 관리자가 한꺼번에 발송 (메일 한도 때문)
-function renderCertMail(rec) {
-  const box = $('#certMail'), to = certEmailOf(rec);
-  state.mailRec = rec;
-  $('#certMailMsg').innerHTML = '';
-  box.classList.remove('hidden');
-  const btn = $('#btnMail'), inp = $('#certMailIn');
-  btn.disabled = false;
-  if (rec.mailWant) {
-    inp.classList.add('hidden');
-    $('#certMailTo').innerHTML = `<b style="color:var(--ok)">✓ 신청되었습니다.</b> 행사 종료 후 ${esc(rec.mailWant)} 로 보내드립니다.`;
-    btn.textContent = '신청 취소'; btn.classList.remove('primary');
     return;
   }
-  btn.textContent = '이메일로 받기'; btn.classList.add('primary');
-  inp.value = ''; inp.classList.toggle('hidden', isEmail(to));
-  $('#certMailTo').textContent = isEmail(to)
-    ? `행사 종료 후 ${rec.proxyName ? '대리인 이메일 ' : '신청 시 입력한 '}${to} 로 보내드립니다.`
-    : '받을 이메일 주소를 입력해 주시면 행사 종료 후 보내드립니다.';
-}
-async function requestCertMail() {
-  const rec = state.mailRec;
-  if (!rec) return;
-  if (rec.mailWant) {                                          // 신청 취소
-    delete rec.mailWant; delete rec.mailReqAt;
+  renderSel();
+  if (r.error === 'dup') {
+    const ss = (S.reg.sessions.find(x => x.id === r.session) || {}).name || r.session;
+    return popup({ ico: '📌', title: '이미 신청한 내역이 있습니다', body: `<p>이 휴대폰번호로 <b>${esc(ss)}</b> ${r.kind === 'waiting' ? '대기 신청' : '참석 신청'}이 되어 있습니다.</p><p class="muted">설명회는 <b>1인 1회차</b>만 신청할 수 있습니다. 회차를 바꾸려면 관리자에게 문의해 주세요.</p>` });
+  }
+  if (r.error === 'full') return popup({ ico: '⛔', title: '신청할 수 없습니다', body: '<p>방금 정원과 대기 접수가 모두 <b>마감</b>되었습니다.</p><p class="muted">동시에 신청한 경우 먼저 도착한 순서(선착순)로 접수됩니다.</p>' });
+  if (r.error === 'notOpen') return popup({ ico: '⏰', title: '아직 접수 시작 전입니다', body: `<p>접수는 <b>${esc(dtText(r.openAt))}</b>부터 가능합니다.</p>` });
+  popup({ ico: '⚠️', title: '신청하지 못했습니다', body: `<p>${AERR[r.error] || esc(r.error)}</p>` });
+};
+
+/* =====================================================================
+   본인 확인 (내 신청 · 상담 공통)
+   ===================================================================== */
+$$('.whoForm input[name=phone]').forEach(i => i.addEventListener('input', e => { e.target.value = phoneFmt(digits(e.target.value).slice(0, 11)); }));
+$$('.whoForm').forEach(f => f.onsubmit = async e => {
+  e.preventDefault();
+  const who = { name: f.name.value.trim(), phone: digits(f.phone.value) };
+  const msg = f.querySelector('.formMsg');
+  if (!who.name || who.phone.length < 10) return msg.innerHTML = '<div class="msg err">성명과 휴대폰번호를 정확히 입력해 주세요.</div>';
+  msg.innerHTML = '';
+  const btn = f.querySelector('button'); btn.disabled = true;
+  if (f.dataset.for === 'my') {
+    const r = await post({ action: 'r_my', ...who });
+    btn.disabled = false;
+    if (!r.ok) return msg.innerHTML = '<div class="msg err">조회하지 못했습니다. 잠시 후 다시 시도해 주세요.</div>';
+    if (!r.list.length) return msg.innerHTML = '<div class="msg warn">이 성명·휴대폰번호로 신청한 내역이 없습니다.</div>';
+    S.who = who; store.set(who); S.my = r; S.cme = null;
   } else {
-    let to = certEmailOf(rec);
-    if (!isEmail(to)) {
-      to = $('#certMailIn').value.trim();
-      if (!isEmail(to)) { $('#certMailMsg').innerHTML = '<div class="msg err">이메일 주소를 정확히 입력해 주세요.</div>'; return; }
-    }
-    rec.mailWant = to; rec.mailReqAt = fmt(new Date());
+    const r = await post({ action: 'c_me', ...who });
+    btn.disabled = false;
+    if (!r.ok) return msg.innerHTML = `<div class="msg err">${CERR[r.error] || esc(r.error)}</div>`;
+    S.who = who; store.set(who); S.cme = r; S.my = null;
   }
-  state.attend.set(rec.id, rec);
-  await DB.put('attend', rec).catch(() => {});
-  queue({ action: 'checkin', rec });                           // 같은 참석 기록을 갱신 (시트에도 반영)
-  renderCertMail(rec);
-  if (!rec.mailWant) $('#certMailMsg').innerHTML = '<div class="msg warn">이메일 받기 신청을 취소했습니다.</div>';
-}
-
-function randTk() {                                  // 휴대폰 확인증에서 서명을 불러올 때 쓰는 기록별 열쇠
-  const a = new Uint8Array(12); crypto.getRandomValues(a);
-  return Array.from(a, b => (b % 36).toString(36)).join('');
-}
-
-// 신청자 휴대폰용 확인증 링크 (확인증 내용 + 서명을 시트에서 불러올 번호·열쇠)
-function certLink(rec) {
-  const s = state.settings, info = sessionInfo(rec.session);
-  const d = { n: certName(rec), o: rec.org, p: rec.projectNo, c: sessName(rec.session) || rec.session,
-              t: String(rec.checkinAt || '').slice(0, 10), y: fmtKo(new Date(rec.checkinISO)), e: s.eventName, d: info.date, l: info.place, i: s.issuer };
-  const sid = (String(s.syncUrl || '').match(/\/macros\/s\/([\w-]+)\/exec/) || [])[1];
-  if (syncOn() && sid && rec.tk) { d.k = rec.id; d.x = rec.tk; d.s = sid; }
-  Object.keys(d).forEach(k => { if (!d[k]) delete d[k]; });
-  const bytes = new TextEncoder().encode(JSON.stringify(d));
-  const b64 = btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-  const base = location.origin + location.pathname.replace(/[^/]*$/, '');
-  return base + 'cert.html#' + b64;
-}
-
-async function renderCertQr(rec) {
-  const box = $('#certQr');
-  box.innerHTML = '';
-  try { window.QRMini.toCanvas(box, certLink(rec), 260); }            // 사이트 내장 QR 생성기 (인터넷 불필요)
-  catch (e) { box.innerHTML = '<p class="muted" style="font-size:14px">QR을 만들지 못했습니다. 페이지를 새로고침해 주세요.</p>'; }
-}
-
-/* ===================== 외부 스크립트 불러오기 ===================== */
-function loadScript(src) {
-  return new Promise((res, rej) => {
-    const s = document.createElement('script');
-    s.src = src; s.crossOrigin = 'anonymous'; s.onload = res; s.onerror = rej; document.head.appendChild(s);
-  });
-}
-
-
-/* ===================== 참석자 명단 ===================== */
-// 회차의 전체 명단(신청 순서) + 승인받아 참석한 타 회차 신청자
-function buildRoster(code) {
-  if (code === 'ALL') return SESSIONS.flatMap(s => buildRoster(s.code));   // 전체 회차 통합
-  // 정원 내(CONFIRMED, 신청 순서) → 신청대기(WAITING, 대기 순번 순) → 참석한 현장접수·타 회차 승인자
-  const waits = state.waitlist.filter(a => isAllowed(a) && a.session === code).sort((x, y) => (+x.seq || 0) - (+y.seq || 0));
-  const base = rosterBase(code).concat(waits).map(a => ({ a, rec: state.attend.get(key(code, a.receiptNo)) || null, walkin: false }));
-  const inBase = new Set(base.map(r => r.a.receiptNo));
-  const extra = attendFor(code).filter(r => !inBase.has(r.receiptNo))
-    .sort((x, y) => x.checkinISO.localeCompare(y.checkinISO))
-    .map(r => ({
-      a: { receiptNo: r.receiptNo, name: r.name, org: r.org, specOrg: r.specOrg, projectNo: r.projectNo, phone: r.phone, session: r.appliedSession, seq: r.seq },
-      rec: r, walkin: true, source: r.source,
-    }));
-  return base.concat(extra).map(r => ({ ...r, sess: code }));
-}
-
-function renderList() {
-  const code = state.listSession;
-  const isAll = code === 'ALL';
-  $('#listSession').innerHTML = `<option value="ALL" ${isAll ? 'selected' : ''}>전체 회차 (통합)</option>` + SESSIONS.map(s =>
-    `<option value="${s.code}" ${s.code === code ? 'selected' : ''}>${esc(s.name)} (${s.code})${s.code === today() ? ' · 현재' : ''}</option>`).join('');
-  $('#listHead').innerHTML = `<tr><th>No</th>${isAll ? '<th>회차</th>' : ''}<th>구분</th><th>접수번호</th><th>성명</th><th>연구개발기관명</th><th>과제번호</th><th>전문기관</th><th>참석</th><th>서명</th><th>비고</th><th></th></tr>`;
-
-  const kind = $('#listKind').value || 'all';
-  const all = buildRoster(code).filter(r => kind === 'all' || catOf(r) === kind);
-  const nIn = all.filter(r => r.rec).length;
-  $('#fAll').textContent = all.length; $('#fIn').textContent = nIn; $('#fOut').textContent = all.length - nIn;
-  $('#fMail').textContent = all.filter(r => r.rec && r.rec.mailWant).length;
-  document.querySelectorAll('[data-filter]').forEach(b => b.classList.toggle('active', b.dataset.filter === state.listFilter));
-
-  const q = $('#listSearch').value.trim().toLowerCase();
-  const rows = all.map((r, i) => ({ ...r, no: i + 1 }))
-    .filter(r => state.listFilter === 'all' || (state.listFilter === 'mail' ? r.rec && r.rec.mailWant : state.listFilter === 'in' ? r.rec : !r.rec))
-    .filter(r => !q || [r.a.name, r.a.org, r.a.specOrg, r.a.receiptNo, r.a.projectNo].some(v => String(v || '').toLowerCase().includes(q)));
-
-  $('#listBody').innerHTML = rows.length ? rows.map(r => {
-    const c = catOf(r);
-    const px = r.rec && r.rec.proxyName ? `<span class="pill warn">대리 참석</span> <span class="muted" style="font-size:12px">${esc(r.rec.proxyName)} · ${esc(maskPhone(r.rec.proxyPhone))}</span> ` : '';
-    const ml = r.rec && r.rec.mailWant ? `<span class="pill ok">참석 확인증 이메일 신청</span> <span style="font-size:12px">${esc(r.rec.mailWant)}</span> ` : '';
-    const note = ml + px + (c === 'over' ? `<span class="muted" style="font-size:13px">${esc(sourceLabel(r))}</span>` : !r.walkin || c === 'walkin' ? ''
-      : `<span class="pill warn">타 회차 승인</span> <span class="muted" style="font-size:12px">${esc(sessLabel(r.a.session))}</span>`);
-    let action = '';
-    if (r.rec) action = `<button type="button" class="small" data-cert="${esc(r.rec.id)}">참석 확인증</button>
-                         <button type="button" class="small danger" data-del="${esc(r.rec.id)}">삭제</button>`;
-    else if (r.sess === today()) action = `<button type="button" class="small" data-open-admin="${esc(r.a.receiptNo)}">접수 처리</button>`;
-    return `<tr class="${r.rec ? '' : 'absent'}">
-      <td class="nw">${r.no}</td>${isAll ? `<td class="nw">${esc(sessName(r.sess))}</td>` : ''}<td class="nw">${catPill(c)}</td><td class="rno">${esc(r.a.receiptNo)}</td><td class="nw"><b>${esc(r.a.name)}</b>${r.rec && r.rec.proxyName ? `<br><span class="muted" style="font-size:12px">대리: ${esc(r.rec.proxyName)}</span>` : ''}</td><td class="org">${esc(r.a.org)}</td><td class="pno">${esc(r.a.projectNo)}</td><td class="org">${esc(r.a.specOrg || '')}</td>
-      <td class="nw">${r.rec ? `<span class="pill ok">참석</span> ${esc(r.rec.checkinAt.slice(11))}` : '<span class="pill no">미참석</span>'}</td>
-      <td class="sig">${r.rec ? `<img src="${r.rec.sig}" alt="서명">` : ''}</td>
-      <td>${note}</td><td class="nw">${action}</td></tr>`;
-  }).join('') : `<tr><td colspan="${isAll ? 12 : 11}" class="empty">${all.length ? '조건에 맞는 사람이 없습니다.' : '해당하는 사람이 없습니다.'}</td></tr>`;
-}
-
-// 엑셀이 숫자로 바꾸지 않게(앞자리 0 유지) 텍스트로 고정: ="010..." 형식
-const asText = v => (v === undefined || v === null || v === '') ? '' : `="${String(v).replace(/"/g, '""')}"`;
-
-// 명단 이메일: 신청자 본인 주소 (대리 참석이면 원래 신청자 주소, 대리인 주소는 비고에)
-const rosterEmail = r => (r.rec && r.rec.proxyName) ? (r.a.email || '') : ((r.rec && r.rec.mailWant) || r.a.email || (r.rec && r.rec.email) || '');
-
-function exportCsv() {
-  const code = state.listSession;
-  const all = buildRoster(code);
-  if (!all.length) return alert('이 회차의 명단이 없습니다.');
-  const cell = v => { v = String(v ?? ''); return /[",\r\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v; };
-  const head = ['No', '참석 회차', '구분', '접수번호', '신청 회차', '성명', '연구개발기관명', '전문기관명', '과제번호', '휴대폰번호', '이메일', '참석여부', '참석시각', '참석 확인증 이메일 신청', '비고', '데스크'];
-  const rows = all.map((r, i) => [i + 1, sessLabel(r.sess), CAT_LABEL[catOf(r)], r.a.receiptNo, catOf(r) === 'walkin' ? '현장 신청' : sessLabel(r.a.session), r.a.name + rosterName(r.rec), r.a.org, r.a.specOrg || '', asText(r.a.projectNo),
-    asText(normPhone(r.a.phone)), rosterEmail(r), r.rec ? '참석' : '미참석', r.rec ? r.rec.checkinAt : '', r.rec && r.rec.mailWant ? 'Y' : 'N', [(r.walkin || catOf(r) === 'over') ? sourceLabel(r) + (r.rec ? ' · 관리자 승인' : '') : '',
-      r.rec && r.rec.proxyName ? `대리 참석: ${r.rec.proxyName} (${[normPhone(r.rec.proxyPhone), r.rec.proxyEmail].filter(Boolean).join(' / ')})` : ''].filter(Boolean).join(' / '), r.rec ? r.rec.desk : '']);
-  download(`참석자명단_${code === 'ALL' ? '전체회차' : sessName(code) || code}_${fileStamp()}.csv`,
-    '﻿' + [head, ...rows].map(r => r.map(cell).join(',')).join('\r\n'), 'text/csv;charset=utf-8');
-}
-
-// 이메일 희망자 명단: 행사 후 일괄 발송용 (확인증 링크 포함 → 링크만 보내도 서명·자료·설문까지 열림)
-function exportMailCsv() {
-  const code = state.listSession;
-  const list = buildRoster(code).filter(r => r.rec && r.rec.mailWant);
-  if (!list.length) return alert('이메일 받기를 신청한 참석자가 없습니다.');
-  const cell = v => { v = String(v ?? ''); return /[",\r\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v; };
-  const head = ['No', '참석 회차', '구분', '접수번호', '성명(확인증 표기)', '연구개발기관명', '과제번호', '참석 확인증 수신 이메일', '참석시각', '참석 확인증 링크'];
-  const rows = list.map((r, i) => [i + 1, sessLabel(r.sess), CAT_LABEL[catOf(r)], r.a.receiptNo, certName(r.rec), r.a.org, asText(r.a.projectNo),
-    r.rec.mailWant, r.rec.checkinAt, certLink(r.rec)]);
-  download(`이메일희망자_${code === 'ALL' ? '전체회차' : sessName(code) || code}_${fileStamp()}.csv`,
-    '\ufeff' + [head, ...rows].map(r => r.map(cell).join(',')).join('\r\n'), 'text/csv;charset=utf-8');
-}
-
-function exportRoster() {
-  const code = state.listSession;
-  const all = buildRoster(code);
-  if (!all.length) return alert('이 회차의 명단이 없습니다.');
-  const isAll = code === 'ALL';
-  const s = state.settings, info = isAll ? {} : sessionInfo(code);
-  const nIn = all.filter(r => r.rec).length;
-  const rows = all.map((r, i) => `
-    <tr><td>${i + 1}</td>${isAll ? `<td>${esc(sessName(r.sess))}</td>` : ''}<td>${CAT_LABEL[catOf(r)]}</td><td>${esc(r.a.name + rosterName(r.rec))}</td><td>${esc(r.a.org)}</td><td>${esc(r.a.projectNo)}</td><td>${esc(r.a.specOrg || '')}</td><td>${esc(r.a.receiptNo)}</td>
-      <td>${r.rec ? esc(r.rec.checkinAt.slice(11)) : ''}</td><td class="sig">${r.rec ? `<img src="${r.rec.sig}">` : ''}</td>
-      <td>${esc([r.walkin || catOf(r) === 'over' ? sourceLabel(r) : '', r.rec && r.rec.proxyName ? '대리 참석' : ''].filter(Boolean).join(' · '))}</td></tr>`).join('');
-  const html = `<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>서명 참석자 명단 - ${esc(isAll ? '전체 회차' : sessName(code))}</title>
-<style>body{font-family:"Malgun Gothic","Apple SD Gothic Neo",sans-serif;margin:24px}h1{font-size:22px;margin:0 0 4px}
-p{margin:0 0 16px;color:#555}table{width:100%;border-collapse:collapse;font-size:13px}
-th,td{border:1px solid #999;padding:4px 6px;text-align:center}th{background:#eee}
-td.sig{width:140px;height:46px;padding:2px}td.sig img{height:40px}tr{page-break-inside:avoid}</style></head><body>
-<h1>${esc(s.eventName)} · ${esc(isAll ? '전체 회차' : sessLabel(code))} 참석자 서명부</h1>
-<p>${esc([info.date, info.place].filter(Boolean).join(' · '))} · 전체 ${all.length}명 · 참석 ${nIn}명 (정원 내 ${all.filter(r => r.rec && catOf(r) === 'in').length} · 신청대기 ${all.filter(r => r.rec && catOf(r) === 'over').length} · 현장접수 ${all.filter(r => r.rec && catOf(r) === 'walkin').length}) · 미참석 ${all.length - nIn}명 · 출력 ${esc(fmt(new Date()))}</p>
-<table><thead><tr><th>No</th>${isAll ? '<th>회차</th>' : ''}<th>구분</th><th>성명</th><th>연구개발기관명</th><th>과제번호</th><th>전문기관</th><th>접수번호</th><th>참석시각</th><th>서명</th><th>비고</th></tr></thead>
-<tbody>${rows}</tbody></table></body></html>`;
-  download(`서명참석자명단_${isAll ? '전체회차' : sessName(code) || code}_${fileStamp()}.html`, html, 'text/html;charset=utf-8');
-}
-
-async function deleteAttend(id) {
-  const r = state.attend.get(id);
-  if (!r) return;
-  if (!confirm(`${r.name}님의 참석 기록(서명 포함)을 삭제할까요?`)) return;
-  if (!await askPin(`${r.name}님의 참석 기록을 삭제하려면 관리자 비밀번호를 입력하세요.`, true)) return;
-  await DB.remove('attend', id).catch(() => {});
-  state.attend.delete(id);
-  queue({ action: 'deleteAttend', id });
-  refreshHeader(); renderList();
-}
-
-async function resetSheet() {
-  if (!syncOn()) return alert('구글 시트 연동이 되어 있을 때만 쓸 수 있습니다. 연동하지 않았다면 [이 기기 기록 초기화]를 쓰세요.');
-  if (!confirm('구글 시트의 참석기록·승인·현장신청을 모두 지우고, 연동된 모든 기기의 기록도 비웁니다.\n명단과 설정은 유지됩니다.\n\n먼저 참석자 명단을 저장하셨나요?')) return;
-  if (!await askPin('시트까지 전체 초기화를 하려면 관리자 비밀번호를 입력하세요.', true)) return;
-  let r;
-  try { r = await api({ action: 'resetAll' }); }
-  catch (e) { return alert('초기화하지 못했습니다: ' + (e.name === 'AbortError' ? '응답 시간 초과' : e.message)); }
-  if (!r.ok) {
-    return alert(r.error === 'action'
-      ? 'Apps Script가 예전 버전입니다. 새 Code.gs를 붙여넣고 [배포 → 배포 관리 → 수정 → 새 버전]으로 다시 배포해 주세요.'
-      : '초기화하지 못했습니다: ' + (r.error || ''));
-  }
-  for (const st of ['attend', 'approvals']) await DB.clear(st).catch(() => {});
-  state.attend.clear(); state.approvals.clear(); state.walkins = []; state.outbox = [];
-  await DB.del('walkins').catch(() => {}); await DB.set('outbox', []).catch(() => {});
-  state.lastResetAt = r.resetAt; await DB.set('lastResetAt', r.resetAt).catch(() => {});
-  state.lastSync = 0;
-  await syncTick(true);
-  alert('구글 시트까지 전체 초기화했습니다. 다른 기기도 20초 안에 자동으로 비워집니다.');
-}
-
-async function resetAll() {
-  if (syncOn()) {
-    if (!confirm('이 기기에 저장된 데이터만 지우고 구글 시트에서 다시 받아옵니다.\n(구글 시트의 기록은 그대로 유지됩니다)')) return;
-    if (!await askPin('초기화를 하려면 관리자 비밀번호를 입력하세요.', true)) return;
-    if (state.outbox.length && !confirm(`아직 시트로 보내지 못한 기록 ${state.outbox.length}건이 있습니다. 함께 지울까요?`)) return;
-    for (const st of ['attend', 'approvals']) await DB.clear(st).catch(() => {});
-    state.attend.clear(); state.approvals.clear(); state.walkins = []; state.outbox = []; state.lastSync = 0;
-    await DB.del('walkins').catch(() => {}); await DB.set('outbox', []).catch(() => {});
-    await syncTick(true);
-    return alert('이 기기의 데이터를 초기화하고 시트에서 다시 받아왔습니다.');
-  }
-  if (!state.attend.size && !state.approvals.size && !state.walkins.length) return alert('삭제할 기록이 없습니다.');
-  if (!confirm('모든 회차의 참석 기록(서명 포함), 승인 기록, 현장 신청 기록을 삭제합니다.\n먼저 회차별 참석자 명단을 저장하셨나요?')) return;
-  if (!await askPin('전체 초기화를 하려면 관리자 비밀번호를 입력하세요.', true)) return;
-  await DB.clear('attend').catch(() => {});
-  await DB.clear('approvals').catch(() => {});
-  await DB.del('walkins').catch(() => {});
-  state.attend.clear(); state.approvals.clear(); state.walkins = [];
-  refreshHeader();
-  alert('초기화되었습니다.');
-}
-
-/* ===================== 명단 불러오기 ===================== */
-function parseTable(text) {
-  text = text.replace(/^﻿/, '');
-  const first = text.split(/\r?\n/)[0] || '';
-  const delim = first.split('\t').length > first.split(',').length ? '\t' : ',';
-  const rows = []; let row = [], field = '', inQ = false;
-  for (let i = 0; i < text.length; i++) {
-    const ch = text[i];
-    if (inQ) {
-      if (ch === '"') { if (text[i + 1] === '"') { field += '"'; i++; } else inQ = false; }
-      else field += ch;
-    } else if (ch === '"' && field === '') inQ = true;
-    else if (ch === delim) { row.push(field); field = ''; }
-    else if (ch === '\n') { row.push(field); rows.push(row); row = []; field = ''; }
-    else if (ch !== '\r') field += ch;
-  }
-  if (field !== '' || row.length) { row.push(field); rows.push(row); }
-  return rows.filter(r => r.some(c => c.trim() !== ''));
-}
-
-function mapApplicants(rows) {
-  const hi = rows.findIndex((r, i) => i < 10 && r.some(c => c.replace(/\s/g, '').includes('접수번호')));
-  if (hi < 0) throw new Error('"접수번호" 열이 있는 머리글 행을 찾을 수 없습니다.');
-  const H = rows[hi].map(c => c.replace(/\s/g, '').toLowerCase());
-  const col = keys => { for (const k of keys) { const i = H.findIndex(h => h.includes(k)); if (i >= 0) return i; } return -1; };
-  const isWait = H.some(h => h.includes('대기접수번호'));    // 신청 시트의 '대기자' 탭
-  const ix = {
-    receiptNo: col(isWait ? ['대기접수번호'] : ['접수번호']), name: col(['성명', '이름']), sessionText: col(['회차id', '회차']),
-    projectNo: col(['과제번호']), org: col(['연구개발기관', '소속기관', '기관']), specOrg: col(['전문기관']), phone: col(['휴대폰', '핸드폰', '연락처', '전화']), email: col(['이메일', 'email']),
-    status: col(['상태', 'status']), seq: col(['발급순번', '대기순번', '순번']),
-  };
-  if (ix.name < 0) throw new Error('"성명" 열을 찾을 수 없습니다.');
-  if (ix.status < 0) throw new Error('"상태(status)" 열을 찾을 수 없습니다. CONFIRMED 여부를 확인하려면 이 열이 필요합니다.');
-  return rows.slice(hi + 1).map(r => {
-    const g = k => ix[k] >= 0 ? String(r[ix[k]] ?? '').trim() : '';
-    const a = { receiptNo: g('receiptNo'), name: g('name'), sessionText: g('sessionText'),
-                projectNo: g('projectNo'), org: g('org'), specOrg: g('specOrg'), phone: g('phone'), email: g('email'), status: g('status') };
-    a.session = detectSession(a.receiptNo, a.sessionText);
-    if (isWait) { a.waitlist = true; a.seq = g('seq'); }
-    return a;
-  }).filter(a => a.receiptNo);
-}
-
-async function readFileText(file) {
-  const buf = await file.arrayBuffer();
-  try { return new TextDecoder('utf-8', { fatal: true }).decode(buf); }
-  catch (e) { return new TextDecoder('euc-kr').decode(buf); }   // 엑셀에서 저장한 CSV 대비
-}
-
-function showImportInfo() {
-  const n = state.applicants.length;
-  if (!n) return $('#importInfo').innerHTML = '<div class="msg warn">불러온 명단이 없습니다.</div>';
-  const ok = state.applicants.filter(isAllowed);
-  const others = {};
-  state.applicants.filter(a => !isAllowed(a)).forEach(a => { const k = a.status || '상태 없음'; others[k] = (others[k] || 0) + 1; });
-  const otherText = Object.entries(others).map(([k, v]) => `${esc(k)} ${v}명`).join(', ');
-  const perSess = SESSIONS.map(s => `${esc(s.name)} ${ok.filter(a => a.session === s.code).length}명`).join(' · ');
-  const unknown = ok.filter(a => !a.session).length;
-  const sciPhone = state.applicants.filter(a => /e\+/i.test(a.phone || '')).length;
-  $('#importInfo').innerHTML = `<div class="msg ${ok.length ? 'ok' : 'err'}">
-      현재 명단: 전체 <b>${n}명</b> 중 <b>CONFIRMED ${ok.length}명</b>${otherText ? ` · 참석 불가: ${otherText}` : ''}<br>회차별: ${perSess}</div>` +
-    (sciPhone ? `<div class="msg err">휴대폰번호 ${sciPhone}건이 <b>1.10E+09</b> 같은 지수 표기로 들어와 휴대폰번호로 조회할 수 없습니다. 구글 시트에서 휴대폰번호 열을 선택하고 <b>서식 → 숫자 → 일반 텍스트</b>로 바꾼 뒤 다시 내려받아 주세요.</div>` : '') +
-    (() => {
-      const w = state.waitlist.filter(isAllowed);
-      return `<div class="msg ${state.waitlist.length ? 'ok' : 'warn'}">신청대기 명단: ${state.waitlist.length
-        ? `전체 <b>${state.waitlist.length}명</b> 중 <b>WAITING ${w.length}명</b> · 회차별: ${SESSIONS.map(s => `${esc(s.name)} ${w.filter(a => a.session === s.code).length}명`).join(' · ')}`
-        : '불러오지 않았습니다. 신청 시트의 <b>대기자</b> 탭도 같은 방법으로 붙여넣으세요.'}</div>`;
-    })() +
-    (unknown ? `<div class="msg warn">회차를 알 수 없는 CONFIRMED 신청자 ${unknown}명 — 접수번호에 S001~S004가 없고 회차 열로도 구분되지 않습니다. 이 사람들은 관리자 승인 후에만 접수됩니다.</div>` : '');
-}
-
-async function importApplicants() {
-  const text = $('#pasteBox').value;
-  if (!text.trim()) return $('#importInfo').innerHTML = '<div class="msg err">CSV 파일을 선택하거나 내용을 붙여넣으세요.</div>';
-  let list;
-  try { list = mapApplicants(parseTable(text)); }
-  catch (e) { return $('#importInfo').innerHTML = `<div class="msg err">${esc(e.message)}</div>`; }
-  if (!list.length) return $('#importInfo').innerHTML = '<div class="msg err">불러올 신청자가 없습니다.</div>';
-
-  const seen = new Set(), dup = [];
-  list.forEach(a => { if (seen.has(a.receiptNo)) dup.push(a.receiptNo); seen.add(a.receiptNo); });
-
-  if (list[0].waitlist) {                            // 대기자 탭을 붙여넣은 경우 → 신청대기 명단으로 저장
-    state.waitlist = list;
-    await DB.set('waitlist', list).catch(() => {});
-  } else {
-    state.applicants = list;
-    await DB.set('applicants', list).catch(() => alert('명단 저장에 실패했습니다. 새로고침하면 다시 불러와야 합니다.'));
-  }
-  $('#pasteBox').value = ''; $('#csvFile').value = '';
-  showImportInfo();
-  if (dup.length) $('#importInfo').innerHTML += `<div class="msg warn">중복 접수번호 ${dup.length}건: ${esc(dup.slice(0, 5).join(', '))}${dup.length > 5 ? ' …' : ''}</div>`;
-  refreshHeader();
-}
-
-async function clearApplicants() {
-  if (!confirm('불러온 신청자 명단을 이 기기에서 삭제합니다. (참석 기록은 유지됩니다)')) return;
-  if (!await askPin('명단을 삭제하려면 관리자 비밀번호를 입력하세요.', true)) return;
-  state.applicants = []; state.waitlist = [];
-  await DB.del('applicants').catch(() => {}); await DB.del('waitlist').catch(() => {});
-  showImportInfo(); refreshHeader();
-}
-
-/* ===================== 설정 ===================== */
-function fillSettingsForm() {
-  const s = state.settings;
-  $('#sEventName').value = s.eventName; $('#sIssuer').value = s.issuer; $('#sDesk').value = s.desk;
-  $('#sPinNew').value = '';
-  $('#sessInfoForm').innerHTML = SESSIONS.map(x => {
-    const info = sessionInfo(x.code);
-    return `<div class="sess-info"><b>${esc(x.name)} <span class="muted" style="font-weight:400;font-size:13px">${x.code}</span></b>
-      <input data-info-date="${x.code}" value="${esc(info.date || '')}" placeholder="일시 (예: 2026.12.03(목) 14:00)">
-      <input data-info-place="${x.code}" value="${esc(info.place || '')}" placeholder="장소"></div>`;
-  }).join('');
-  $('#stampPreview').src = s.stamp || '';
-  $('#stampPreview').classList.toggle('hidden', !s.stamp);
-}
-
-async function saveSettings() {
-  const pin = $('#sPinNew').value.trim();
-  if (pin && !/^\d{4,}$/.test(pin)) {
-    $('#settingsMsg').innerHTML = '<div class="msg err">관리자 비밀번호는 숫자 4자리 이상이어야 합니다.</div>';
-    return;
-  }
-  const info = {};
-  SESSIONS.forEach(x => {
-    info[x.code] = {
-      date: $(`[data-info-date="${x.code}"]`).value.trim(),
-      place: $(`[data-info-place="${x.code}"]`).value.trim(),
-    };
-  });
-  Object.assign(state.settings, {
-    eventName: $('#sEventName').value.trim(), issuer: $('#sIssuer').value.trim(),
-    desk: $('#sDesk').value.trim(), sessionInfo: info,
-  });
-  if (pin) state.settings.adminPin = pin;
-  await saveSettingsDb();
-  pushSettings();
-  refreshHeader();
-  $('#sPinNew').value = '';
-  $('#settingsMsg').innerHTML = `<div class="msg ok">저장되었습니다.${pin ? ' 관리자 비밀번호가 변경되었습니다.' : ''}</div>`;
-  setTimeout(() => $('#settingsMsg').innerHTML = '', 2500);
-}
-
-async function loadStamp(file) {
-  const url = await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(file); });
-  const img = await loadImg(url);
-  const k = Math.min(1, 160 / Math.max(img.width, img.height));      // 가볍게 축소 (시트 저장 한도 대비)
-  const c = document.createElement('canvas');
-  c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
-  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-  state.settings.stamp = c.toDataURL('image/png');
-  $('#stampPreview').src = state.settings.stamp;
-  $('#stampPreview').classList.remove('hidden');
-  await saveSettingsDb(); pushSettings();
-}
-
-/* ===================== 휴대폰번호 11자리 제한 ===================== */
-// 현장 신청: 숫자만, 최대 11자리 / 조회 칸: 숫자로만 입력할 때(휴대폰번호)만 11자리 제한, 접수번호(영문 포함)는 그대로
-$('#pxOn').addEventListener('change', setProxyUi);
-$('#pxEmailId').addEventListener('input', e => {             // 아이디 칸에 @까지 붙여넣으면 나눠 넣기
-  const v = e.target.value;
-  if (v.includes('@')) { const [id, ...d] = v.split('@'); e.target.value = id; $('#pxEmailDom').value = d.join('').trim(); $('#pxEmailDom').focus(); }
+  syncWhoUi();
+  if (f.dataset.for === 'my') renderMy(); else { await loadConsultBoard(); renderConsult(); }
 });
-$('#pxPhone').addEventListener('input', e => {
-  const v = e.target.value.replace(/\D/g, '').slice(0, 11);
-  if (v !== e.target.value) e.target.value = v;
-});
-$('#wPhone').addEventListener('input', e => {
-  const v = e.target.value.replace(/\D/g, '').slice(0, 11);
-  if (v !== e.target.value) e.target.value = v;
-});
-$('#q').addEventListener('input', e => {
-  const v = e.target.value;
-  if (/^[\d\s-]*$/.test(v)) {
-    const d = v.replace(/\D/g, '').slice(0, 11);
-    if (d !== v) e.target.value = d;
-  }
-});
+$$('.btnOut').forEach(b => b.onclick = () => { S.who = S.my = S.cme = null; store.set(null); $$('.whoForm').forEach(f => f.reset()); syncWhoUi(); });
+function syncWhoUi() {
+  const has = !!S.who;
+  $('#myLogin').classList.toggle('hidden', has && !!S.my); $('#myBody').classList.toggle('hidden', !(has && S.my));
+  $('#cLogin').classList.toggle('hidden', has && !!S.cme); $('#cBody').classList.toggle('hidden', !(has && S.cme));
+  $$('.whoName').forEach(x => x.textContent = S.my && S.my.list[0] ? (S.who.name) : (S.cme ? S.cme.name : S.who ? S.who.name : ''));
+  if (has) $$('.whoForm').forEach(f => { f.name.value = S.who.name; f.phone.value = phoneFmt(S.who.phone); });
+}
 
-/* ===================== 이벤트 연결 ===================== */
-$('#lookupForm').addEventListener('submit', e => { e.preventDefault(); handleQuery($('#q').value); });
-$('#btnBack').addEventListener('click', () => { state.current = null; go('view-lookup'); });
-$('#btnClear').addEventListener('click', sizeSig);
-$('#btnSubmit').addEventListener('click', submitCheckin);
-$('#btnWalkin').addEventListener('click', submitWalkin);
-$('#btnMail').addEventListener('click', requestCertMail);
-$('#view-walkin').addEventListener('input', () => { $('#walkinMsg').innerHTML = ''; });
-$('#btnSyncSave').addEventListener('click', saveSync);
-$('#btnSyncOff').addEventListener('click', disconnectSync);
-$('#btnSyncQr').addEventListener('click', showSyncQr);
-$('#btnNext').addEventListener('click', () => { $('#q').value = ''; lookupMsg(''); go('view-lookup'); });
-$('#apFilter').addEventListener('change', e => { state.apFilter = e.target.value; renderApprovals(); });
-$('#listSession').addEventListener('change', e => { state.listSession = e.target.value; renderList(); });
-$('#listSearch').addEventListener('input', renderList);
-$('#listKind').addEventListener('change', renderList);
-$('#btnCsv').addEventListener('click', exportCsv);
-$('#btnRoster').addEventListener('click', exportRoster);
-$('#btnMailCsv').addEventListener('click', exportMailCsv);
-$('#btnReset').addEventListener('click', resetAll);
-$('#btnResetSheet').addEventListener('click', resetSheet);
-$('#btnImport').addEventListener('click', importApplicants);
-$('#btnClearApplicants').addEventListener('click', clearApplicants);
-$('#csvFile').addEventListener('change', async e => { const f = e.target.files[0]; if (f) $('#pasteBox').value = await readFileText(f); });
-$('#btnSaveSettings').addEventListener('click', saveSettings);
-$('#stampFile').addEventListener('change', e => { const f = e.target.files[0]; if (f) loadStamp(f); });
-$('#btnStampDel').addEventListener('click', async () => {
-  state.settings.stamp = ''; $('#stampFile').value = '';
-  $('#stampPreview').classList.add('hidden');
-  await saveSettingsDb(); pushSettings();
-});
-$('#btnLock').addEventListener('click', async () => {   // 화면 전체 잠금 → 다시 비밀번호
-  state.adminUntil = 0; setGateOk(false);
-  go('view-lookup');
-  await showGate();
-});
-
+/* =====================================================================
+   2. 내 신청 조회·취소
+   ===================================================================== */
+async function loadMy() {
+  const r = await post({ action: 'r_my', ...S.who });
+  if (r.ok && r.list.length) { S.my = r; syncWhoUi(); renderMy(); } else { S.my = null; syncWhoUi(); }
+}
+const STL = { CONFIRMED: '참석 확정', WAITING: '대기 중', CANCELED: '취소됨', APPROVED: '참석 확정으로 전환' };
+function renderMy() {
+  const r = S.my; if (!r) return;
+  const c = r.consult;
+  $('#myList').innerHTML = r.list.map(x => {
+    const dl = x.deadline ? mdText(x.deadline) : '';
+    return `<div class="card item">
+      <div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap">
+        <b style="font-size:17px">${esc(x.sessionName)}</b><span class="st ${esc(x.status)}">${STL[x.status] || esc(x.status)}${x.status === 'WAITING' ? ` · 대기 ${x.order}번` : ''}</span></div>
+      <dl class="kv">
+        <dt>${x.kind === 'waiting' ? '대기 접수번호' : '접수번호'}</dt><dd><b>${esc(x.receiptNo)}</b></dd>
+        <dt>일시</dt><dd>${esc(dtText(x.sessionAt))}</dd><dt>장소</dt><dd>${esc(x.place)}</dd>
+        <dt>신청 일시</dt><dd>${esc(x.at)}</dd>${x.canceledAt ? `<dt>취소 일시</dt><dd>${esc(x.canceledAt)}</dd>` : ''}
+        ${x.confirmedNo ? `<dt>확정 접수번호</dt><dd>${esc(x.confirmedNo)}</dd>` : ''}
+      </dl>
+      ${x.status === 'WAITING' ? '<p class="muted" style="font-size:14px;margin:0">취소석이 생기면 대기 순서에 따라 이메일로 참석 여부를 여쭙니다.</p>' : ''}
+      ${x.active ? (x.cancelable
+        ? `<div class="btns"><button type="button" class="danger" data-cancel="${esc(x.receiptNo)}">${x.kind === 'waiting' ? '대기 신청 취소' : '참석 신청 취소'}</button></div><p class="hint">취소 기한: ${esc(dl)}까지</p>`
+        : `<p class="msg warn">취소 기한(${esc(dl)})이 지났습니다. 취소는 관리자에게 문의해 주세요.<br>${esc(EVENT.contact)}</p>`) : ''}
+    </div>`;
+  }).join('') + (c ? `<div class="card" style="border-color:var(--primary)"><b>1:1 대면 상담</b>
+      <p style="margin:6px 0 0">${esc(consultWhenText(c))} 상담이 신청되어 있습니다.</p>
+      <div class="btns"><button type="button" class="primary" data-tab-go="consult">상담 내역 보기</button></div></div>`
+    : (r.list.some(x => x.status === 'CONFIRMED') ? `<div class="card"><b>1:1 대면 상담</b><p style="margin:6px 0 0" class="muted">회계법인 전문가와 30분 1:1 상담을 신청할 수 있습니다.</p>
+      <div class="btns"><button type="button" class="primary" data-tab-go="consult">1:1 상담 신청하기</button></div></div>` : ''));
+}
+function consultWhenText(c) {
+  const d = S.cboard && S.cboard.days && S.cboard.days.find(x => x.id === c.day);
+  return d ? `${dateKo(d.date)} ${timeKo(c.slot)}` : timeKo(c.slot);
+}
 document.addEventListener('click', async e => {
-  const t = e.target.closest('[data-go],[data-open-admin],[data-apkind],[data-filter],[data-open],[data-cert],[data-del],[data-pick-session],[data-req],[data-decide],[data-sign],[data-reopen]');
-  if (!t) return;
-  const d = t.dataset;
-  if (d.go) {
-    if (d.admin && state.view !== d.go && !await askPin(d.admin, true)) return;   // 접수 외 메뉴는 누를 때마다 비밀번호
-    return go(d.go);
-  }
-  if (d.openAdmin) {                                 // 참석자 명단의 '접수 처리'는 매번 비밀번호
-    const a = findApplicant(d.openAdmin);
-    if (!a || !await askPin(`${a.name}님을 접수 처리합니다.`, true)) return;
-    const t = today(), id = key(t, a.receiptNo);
-    if (!state.attend.has(id) && (a.walkin || a.waitlist || a.session !== t)) {   // 관리자가 비밀번호로 직접 승인한 것으로 처리
-      if (!state.approvals.has(id)) state.approvals.set(id, newApproval(a));
-      await setDecision(id, 'approved');
-    }
-    openApplicant(a);
-    return;
-  }
-  if (d.apkind) { state.apKind = d.apkind; return renderApprovals(); }
-  if (d.filter) { state.listFilter = d.filter; return renderList(); }
-  if (d.pickSession) return pickSession(d.pickSession);
-  if (d.open) { const a = findApplicant(d.open); if (a) openApplicant(a); return; }
-  if (d.cert) { const r = state.attend.get(d.cert); if (r) showCert(r); return; }
-  if (d.del) return deleteAttend(d.del);
-  if (d.req) return requestApproval(d.req);
-  if (d.decide) {
-    if (!await askPin('승인 여부를 처리합니다.')) return;
-    await setDecision(d.id, d.decide);
-    return renderApprovals();
-  }
-  if (d.sign) { const a = findApplicant(d.sign); if (a) openApplicant(a); return; }
-  if (d.reopen) {                                    // 승인(또는 거절) 취소 → 다시 승인 대기
-    const x = state.approvals.get(d.reopen);
-    if (!x) return;
-    if (state.attend.has(x.id)) return alert('이미 참석 처리된 분입니다. [참석자 명단]에서 참석 기록을 먼저 삭제한 뒤 승인을 취소해 주세요.');
-    if (!await askPin(`${x.name}님의 ${x.status === 'approved' ? '승인을 취소하고' : '거절을 취소하고'} 다시 승인 대기로 돌립니다.`, true)) return;
-    x.status = 'reopen'; x.decidedAt = ''; x.reopenedAt = fmt(new Date());
-    await DB.put('approvals', x).catch(() => {});
-    queue({ action: 'approval', rec: x });
-    refreshHeader();
-    return renderApprovals();
-  }
+  const g = e.target.closest('[data-tab-go]'); if (g) return tab(g.dataset.tabGo);
+  const b = e.target.closest('[data-cancel]'); if (!b) return;
+  const x = S.my.list.find(y => y.receiptNo === b.dataset.cancel);
+  const others = S.my.list.filter(y => y.active && y.receiptNo !== x.receiptNo).length;
+  const c = S.my.consult;
+  if (!S.cboard) await loadConsultBoard();
+  const withConsult = c && !others;
+  const ok = await popup({ ico: '⚠️', title: x.kind === 'waiting' ? '대기 신청을 취소하시겠습니까?' : '참석 신청을 취소하시겠습니까?', yes: '취소하기', no: '아니요',
+    body: `<p><b>${esc(x.sessionName)}</b> · ${esc(x.receiptNo)}</p>
+      ${withConsult ? `<p style="background:var(--err-bg);color:var(--err);border-radius:10px;padding:10px"><b>신청하신 1:1 대면 상담(${esc(consultWhenText(c))})도 함께 취소됩니다.</b></p>` : ''}
+      <p class="muted" style="font-size:14px">취소 후에는 되돌릴 수 없으며, 다시 신청하려면 잔여석이 있어야 합니다.</p>` });
+  if (!ok) return;
+  const r = await post({ action: 'r_cancel', ...S.who, receiptNo: x.receiptNo });
+  if (!r.ok) return popup({ ico: '⚠️', title: '취소하지 못했습니다', body: `<p>${r.error === 'deadline' ? '취소 기한이 지났습니다. 관리자에게 문의해 주세요.' : r.error === 'notFound' ? '이미 취소되었거나 찾을 수 없는 신청입니다.' : esc(r.error)}</p>` });
+  S.cme = null; await loadMy(); loadReg();
+  popup({ ico: '✓', title: '취소되었습니다', body: withConsult ? '<p>설명회 신청과 1:1 대면 상담 신청이 모두 취소되었습니다.</p>' : '<p>신청이 취소되었습니다.</p>' });
 });
 
-/* ===================== 구글 시트 연동 ===================== */
-const SHARED_KEYS = ['eventName', 'issuer', 'sessionInfo', 'stamp', 'adminPin'];  // 기기 간 공유되는 설정
-const syncOn = () => !!(state.settings.syncUrl && state.settings.syncKey);
-
-async function api(payload, method = 'POST', cfg) {
-  const url = (cfg && cfg.url) || state.settings.syncUrl;
-  const k = (cfg && cfg.key) || state.settings.syncKey;
-  const ctrl = new AbortController();
-  const tm = setTimeout(() => ctrl.abort(), 15000);
-  try {
-    const res = method === 'GET'
-      ? await fetch(url + '?' + new URLSearchParams({ ...payload, key: k }), { signal: ctrl.signal })
-      : await fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                           body: JSON.stringify({ ...payload, key: k }), signal: ctrl.signal });
-    const j = await res.json();
-    if (j.error === 'key') { const e = new Error('구글 시트 연동 비밀키가 맞지 않습니다.'); e.fatal = true; throw e; }
-    return j;
-  } finally { clearTimeout(tm); }
+/* =====================================================================
+   3. 1:1 상담
+   ===================================================================== */
+const CERR = {
+  network: '인터넷 연결을 확인한 뒤 다시 시도해 주세요.', input: '성명과 휴대폰번호를 정확히 입력해 주세요.',
+  notEligible: '설명회 <b>참석 확정</b> 내역이 확인되지 않습니다.<br>설명회 신청 시 입력한 성명과 휴대폰번호를 확인해 주세요.<br><span style="font-size:14px">대기 신청은 참석 확정 후 상담을 신청할 수 있습니다.</span>',
+  notEligibleDay: '신청하신 설명회 회차의 상담 일정만 신청할 수 있습니다.', past: '이미 지난 시간입니다. 다른 시간을 선택해 주세요.',
+  notFound: '신청 내역을 찾을 수 없습니다. 새로고침 후 다시 확인해 주세요.',
+};
+const cDay = id => (S.cboard && S.cboard.days || []).find(d => d.id === id);
+async function loadConsultBoard() { const r = await get({ action: 'c_board' }); if (r.ok) S.cboard = r; return r; }
+async function loadConsult() {
+  const r = await post({ action: 'c_me', ...S.who });
+  if (r.ok) { S.cme = r; await loadConsultBoard(); syncWhoUi(); renderConsult(); }
+  else { S.cme = null; syncWhoUi(); }
 }
+async function refreshConsult() { if (S.tab !== 'consult' || !S.cme || document.hidden) return; await loadConsultBoard(); renderCBoard(); }
+setInterval(refreshConsult, 5000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { refreshConsult(); if (S.tab === 'apply') loadReg(); } });
 
-function sharedSettings() { const o = { id: 'settings' }; SHARED_KEYS.forEach(k => o[k] = state.settings[k]); return o; }
-function pushSettings() { if (syncOn()) queue({ action: 'settings', data: sharedSettings() }); }
-
-async function queue(op) {
-  if (!syncOn()) return;
-  op.ts = op.ts || Date.now();
-  state.outbox.push(op);
-  await DB.set('outbox', state.outbox).catch(() => {});
-  updateSyncUi();
-  setTimeout(() => syncTick(), 200);
+function renderConsult() {
+  const me = S.cme; if (!me) return;
+  if (!me.days.length) { $('#cNotice').innerHTML = '<div class="msg warn">신청하신 설명회 회차에 열려 있는 상담 일정이 없습니다.</div>'; $('#cBoard').classList.add('hidden'); $('#cMine').classList.add('hidden'); return; }
+  $('#cBoard').classList.remove('hidden');
+  const bk = me.booking;
+  S.cday = bk ? bk.day : (me.days.includes(S.cday) ? S.cday : me.days[0]);
+  $('#cOrg').textContent = me.org ? `· ${me.org}` : '';
+  $('#cNotice').innerHTML = !bk && me.lastCanceled
+    ? `<div class="msg warn">이전에 신청하신 상담(${esc(dateKo((cDay(me.lastCanceled.day) || {}).date))} ${esc(me.lastCanceled.slot)})이 <b>취소</b>되었습니다. (${esc(me.lastCanceled.cancelReason)})</div>` : '';
+  $('#cMine').classList.toggle('hidden', !bk);
+  if (bk) {
+    const d = cDay(bk.day) || {}, done = bk.status === 'done';
+    $('#cMineLabel').textContent = done ? '상담 완료' : '신청한 상담';
+    $('#cWhen').textContent = `${dateKo(d.date)} ${timeKo(bk.slot)}`;
+    $('#cPlace').textContent = [d.name, d.place].filter(Boolean).join(' · ');
+    $('#cComp').textContent = bk.companions ? `${bk.companions}명 (본인 포함 ${bk.companions + 1}명)` : '없음 (본인만)';
+    $('#cAt').textContent = bk.createdAtText;
+    $('#cQ').innerHTML = bk.question ? `<div class="qbox">${esc(bk.question)}</div>` : '<b style="color:var(--err)">아직 작성하지 않았습니다</b>';
+    $('#cBtns').classList.toggle('hidden', done); $('#cArrive').classList.toggle('hidden', done);
+  }
+  $('#cBoardTitle').textContent = bk ? '상담 시간표 (현재 신청 현황)' : '상담 시간 선택';
+  $('#cDayTabs').innerHTML = me.days.length > 1 ? me.days.map(id => { const d = cDay(id) || { name: id };
+    return `<button type="button" data-cday="${esc(id)}" class="${id === S.cday ? 'active' : ''}">${esc(d.name)} · ${esc(dateKo(d.date))}</button>`; }).join('') : '';
+  renderCBoard();
 }
-
-async function flush(conflicts) {
-  while (state.outbox.length) {
-    const op = state.outbox[0];
-    const r = await api(op);
-    if (op.action === 'checkin' && r.exists && r.exists.checkinISO !== op.rec.checkinISO) {
-      state.attend.set(r.exists.id, r.exists);          // 다른 데스크가 먼저 처리 → 시트 기록으로 맞춤
-      await DB.put('attend', r.exists).catch(() => {});
-      conflicts.push(r.exists);
-    } else if (!r.ok && op.action !== 'sendCert') throw new Error(r.error || '시트 저장 실패');   // 메일 실패(한도 등)는 건너뜀
-    state.outbox.shift();
-    await DB.set('outbox', state.outbox).catch(() => {});
-  }
-}
-
-async function pull(fromZero, withApplicants) {
-  const r = await api({ action: 'pull', since: fromZero ? 0 : state.lastSync, full: withApplicants ? 1 : 0 }, 'GET');
-  if (!r.ok) throw new Error(r.error || '시트 불러오기 실패');
-  if (r.resetAt && r.resetAt > state.lastResetAt) {     // 다른 기기에서 '시트까지 전체 초기화'를 함
-    state.outbox = state.outbox.filter(o => o.action === 'settings' || (o.ts || 0) > r.resetAt);
-    await DB.set('outbox', state.outbox).catch(() => {});
-    state.lastResetAt = r.resetAt;
-    await DB.set('lastResetAt', state.lastResetAt).catch(() => {});
-    if (state.lastResetAt && !fromZero) state.resetNotice = true;
-    fromZero = true;
-  }
-  if (fromZero) {                                       // 처음/초기화 후: 시트 기준으로 다시 구성
-    state.attend.clear(); state.approvals.clear();
-    await DB.clear('attend').catch(() => {}); await DB.clear('approvals').catch(() => {});
-    state.walkins = [];
-  }
-  for (const [list, map, store] of [[r.attend, state.attend, 'attend'], [r.approvals, state.approvals, 'approvals']]) {
-    for (const x of list || []) {
-      if (x.deleted) { map.delete(x.id); await DB.remove(store, x.id).catch(() => {}); }
-      else { map.set(x.id, x); await DB.put(store, x).catch(() => {}); }
-    }
-  }
-  if ((r.walkins || []).length || fromZero) {
-    const m = new Map(state.walkins.map(w => [w.receiptNo, w]));
-    (r.walkins || []).forEach(w => m.set(w.receiptNo, w));
-    state.walkins = [...m.values()];
-    await DB.set('walkins', state.walkins).catch(() => {});
-  }
-  if (r.settings) {
-    SHARED_KEYS.forEach(k => { if (r.settings[k] !== undefined) state.settings[k] = r.settings[k]; });
-    applyDefaults(state.settings);
-    await saveSettingsDb();
-  }
-  if (r.consults && r.consults.length || fromZero) {          // 1:1 상담 신청 내역
-    if (!state.consults || fromZero) state.consults = new Map();
-    (r.consults || []).forEach(c => c.deleted ? state.consults.delete(c.id) : state.consults.set(c.id, c));
-    await DB.set('consults', [...state.consults.values()]).catch(() => {});
-  }
-  if (r.consultDays) { state.consultDays = r.consultDays; await DB.set('consultDays', r.consultDays).catch(() => {}); }
-  if (r.waitlist) {
-    state.waitlist = r.waitlist.map(a => ({ ...a, waitlist: true, session: detectSession(a.receiptNo, a.sessionText) }));
-    await DB.set('waitlist', state.waitlist).catch(() => {});
-  }
-  if (r.applicants) {
-    state.applicants = r.applicants.map(a => ({ ...a, session: detectSession(a.receiptNo, a.sessionText) }));
-    await DB.set('applicants', state.applicants).catch(() => {});
-  }
-  state.lastSync = Math.max(0, r.now - 10000);          // 시계 오차 대비 10초 겹치게
-  await DB.set('lastSync', state.lastSync).catch(() => {});
-}
-
-async function syncTick(force = false) {
-  if (!syncOn() || state.syncBusy) return;
-  state.syncBusy = true;
-  const conflicts = [];
-  try {
-    await flush(conflicts);
-    const withApplicants = force || !state.lastFull || Date.now() - state.lastFull > 120000;
-    await pull(force || !state.lastSync, withApplicants);
-    if (withApplicants) state.lastFull = Date.now();
-    state.syncState = 'ok'; state.syncErr = '';
-  } catch (e) {
-    state.syncState = 'off'; state.syncErr = e.message || String(e);
-    if (e.fatal) alert(e.message);
-  } finally {
-    state.syncBusy = false;
-    updateSyncUi();
-    refreshHeader();
-    if (state.view === 'view-list') renderList();
-    if (state.view === 'view-approve') renderApprovals();
-    if (state.view === 'view-session') renderSessionPicker();
-    if (state.resetNotice) {
-      state.resetNotice = false;
-      if (state.view === 'view-confirm' || state.view === 'view-cert') go('view-lookup');
-      lookupMsg('관리자가 구글 시트의 참석 기록을 전체 초기화했습니다. 이 기기의 기록도 비웠습니다.', 'warn');
-    }
-    if (conflicts.length) alert(`다른 데스크에서 먼저 참석 처리된 ${conflicts.length}건이 있어 시트 기록으로 맞췄습니다.\n` +
-      conflicts.map(c => `· ${c.name} (${c.desk}, ${c.checkinAt})`).join('\n'));
-  }
-}
-
-function updateSyncUi() {
-  const el = $('#syncStatus');
-  if (!syncOn()) return el.classList.add('hidden');
-  const n = state.outbox.length;
-  el.classList.remove('hidden');
-  el.className = 'sync ' + (state.syncState === 'off' ? 'off' : 'ok');
-  el.textContent = state.syncState === 'off' ? `● 오프라인${n ? ` · 미전송 ${n}` : ''}` : `● 시트 연동${n ? ` · 전송 대기 ${n}` : ''}`;
-  el.title = state.syncErr || '';
-}
-setInterval(() => syncTick(), 20000);
-window.addEventListener('online', () => syncTick());
-
-function fillSyncForm() {
-  $('#sSyncUrl').value = state.settings.syncUrl || '';
-  $('#sSyncKey').value = state.settings.syncKey || '';
-  $('#importCard').classList.toggle('hidden', syncOn());
-  $('#syncQr').innerHTML = '';
-  $('#syncMsg').innerHTML = syncOn()
-    ? `<div class="msg ok">연동 중입니다. 명단 ${state.applicants.length}명 · 마지막 동기화 ${state.lastSync ? fmt(new Date(state.lastSync + 10000)) : '-'}${state.outbox.length ? ` · 전송 대기 ${state.outbox.length}건` : ''}</div>` : '';
-}
-
-async function connectSync(url, key) {
-  url = String(url || '').trim(); key = String(key || '').trim();
-  if (!/^https:\/\/script\.google(usercontent)?\.com\//.test(url)) throw new Error('Apps Script 웹 앱 주소(https://script.google.com/...)를 입력하세요.');
-  if (!key) throw new Error('비밀키를 입력하세요.');
-  const r = await api({ action: 'pull', since: 0, full: 1 }, 'GET', { url, key });
-  if (!r.ok) throw new Error(r.error || '연결 실패');
-  const sheetHasSettings = !!r.settings;
-  const hadLocal = !syncOn() && (state.attend.size || state.walkins.length);
-  if (hadLocal && !confirm('이 기기에 있던 참석 기록은 시트 기록으로 대체됩니다. 계속할까요?\n(필요하면 먼저 참석자 명단을 저장하세요)')) return null;
-  state.settings.syncUrl = url; state.settings.syncKey = key;
-  state.lastSync = 0; state.lastFull = 0;
-  await saveSettingsDb();
-  // 시트에 아직 설정이 없으면(첫 연결) 이 기기에서 입력해 둔 설정을 시트로 올림
-  state.lastResetAt = r.resetAt || 0; await DB.set('lastResetAt', state.lastResetAt).catch(() => {});
-  if (!sheetHasSettings) { state.outbox.push({ action: 'settings', data: sharedSettings(), ts: Date.now() }); await DB.set('outbox', state.outbox).catch(() => {}); }
-  await syncTick(true);
-  return { a: (r.applicants || []).length, w: Array.isArray(r.waitlist) ? r.waitlist.length : null };
-}
-
-function syncCountMsg(n) {                           // 연동 결과: 신청자·대기자 몇 명 받아왔는지
-  const cA = state.applicants.filter(isAllowed).length, cW = state.waitlist.filter(isAllowed).length;
-  return `연동되었습니다. 시트에서 신청자 ${n.a}명(정원 내 확정 ${cA}명)` +
-    (n.w === null ? '을 받아왔습니다. 대기자는 받아오지 못했습니다 (Apps Script 코드가 예전 버전입니다).' : `, 대기자 ${n.w}명(신청대기 ${cW}명)을 받아왔습니다.`);
-}
-
-async function saveSync() {
-  $('#syncMsg').innerHTML = '<div class="msg warn">연결 확인 중…</div>';
-  try {
-    const n = await connectSync($('#sSyncUrl').value, $('#sSyncKey').value);
-    if (n === null) return fillSyncForm();
-    fillSyncForm(); showImportInfo();
-    $('#syncMsg').innerHTML = `<div class="msg ok">${syncCountMsg(n)}</div>`;
-  } catch (e) {
-    $('#syncMsg').innerHTML = `<div class="msg err">연결하지 못했습니다: ${esc(e.name === 'AbortError' ? '응답 시간 초과' : e.message)}</div>`;
-  }
-}
-
-async function disconnectSync() {
-  if (!syncOn()) return;
-  if (state.outbox.length && !confirm(`아직 시트로 보내지 못한 기록 ${state.outbox.length}건이 있습니다. 그래도 연동을 해제할까요?`)) return;
-  if (!confirm('구글 시트 연동을 해제할까요? 이 기기에 받아둔 기록은 남아 있습니다.')) return;
-  state.settings.syncKey = ''; state.settings.syncUrl = DEFAULT_SETTINGS.syncUrl;   // 주소는 고정, 비밀키만 지움
-  await saveSettingsDb();
-  updateSyncUi(); fillSyncForm();
-}
-
-async function showSyncQr() {
-  if (!syncOn()) return $('#syncMsg').innerHTML = '<div class="msg err">먼저 연동을 저장하세요.</div>';
-  const link = location.origin + location.pathname + '#connect=' + encodeURIComponent(JSON.stringify({ u: state.settings.syncUrl, k: state.settings.syncKey }));
-  const box = $('#syncQr');
-  box.innerHTML = `<p class="muted" style="margin:12px 0 0">다른 기기의 카메라로 찍으면 바로 연동됩니다. <b>비밀키가 들어 있으니</b> 관리자만 사용하세요.</p><div id="qrBox"></div>
-    <button type="button" class="small" id="btnCopyLink" style="margin-top:10px">연결 링크 복사</button>`;
-  $('#btnCopyLink').onclick = async () => {
-    try { await navigator.clipboard.writeText(link); $('#btnCopyLink').textContent = '복사됨'; }
-    catch (e) { prompt('아래 링크를 복사하세요', link); }
+function renderCBoard() {
+  const b = S.cboard, d = cDay(S.cday);
+  if (!b || !d) return;
+  const bk = S.cme && S.cme.booking;
+  $('#cDayInfo').innerHTML = `<b>${esc(d.name)}</b> · ${esc(dateKo(d.date))} · ${esc(d.place || '')}`;
+  $('#cLiveAt').textContent = new Date(now()).toLocaleTimeString('ko-KR', { timeZone: 'Asia/Seoul', hour12: false });
+  const notOpen = d.openAt && now() < d.openAt;
+  $('#cCount').classList.toggle('hidden', !notOpen);
+  if (notOpen) $('#cCountAt').textContent = `${dtText(d.openAt)} 오픈`;
+  const taken = b.taken[S.cday] || {}, cap = b.cap;
+  const html = slot => {
+    const left = Math.max(0, cap - (taken[slot] || 0));
+    const past = atDay(d.date, slot) <= now();
+    const mine = bk && bk.day === S.cday && bk.slot === slot;
+    const cls = mine ? 'open mine' : past ? 'past' : left === 0 ? 'full' : left <= 2 ? 'open few' : 'open';
+    const label = mine ? '✓ 내 상담' : past ? '종료' : left === 0 ? '마감' : `잔여 ${left}/${cap}`;
+    const dis = mine || past || left === 0 || notOpen || !!bk;
+    return `<button type="button" class="slot ${cls}" data-slot="${slot}" ${dis ? 'disabled' : ''}><b>${slot}</b><small>${label}</small></button>`;
   };
-  try { window.QRMini.toCanvas($('#qrBox'), link, 240); }
-  catch (e) { $('#qrBox').innerHTML = '<p class="muted">QR을 만들지 못했습니다. 링크 복사를 이용하세요.</p>'; }
+  $('#slotsAm').innerHTML = b.slots.filter(s => s < '12:00').map(html).join('');
+  $('#slotsPm').innerHTML = b.slots.filter(s => s >= '12:00').map(html).join('');
 }
+setInterval(() => {
+  const d = cDay(S.cday); if (!d || !d.openAt || S.tab !== 'consult') return;
+  const left = d.openAt - now();
+  if (left <= 0) { if (!$('#cCount').classList.contains('hidden')) renderCBoard(); return; }
+  const s = Math.floor(left / 1000), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60;
+  $('#cCountT').textContent = (h >= 24 ? `${Math.floor(h / 24)}일 ` : '') + [h % 24, m, x].map(p2).join(':');
+}, 250);
+$('#btnCRefresh').onclick = async () => { await loadConsultBoard(); const r = await post({ action: 'c_me', ...S.who }); if (r.ok) S.cme = r; renderConsult(); };
 
-async function handleConnectLink() {
-  if (!location.hash.startsWith('#connect=')) return false;
-  let cfg = null;
-  try { cfg = JSON.parse(decodeURIComponent(location.hash.slice(9))); } catch (e) {}
-  history.replaceState(null, '', location.pathname + location.search);
-  if (!cfg || !confirm('이 기기를 구글 시트와 연동할까요?')) return false;
-  try {
-    const n = await connectSync(cfg.u, cfg.k);
-    if (n !== null) alert(syncCountMsg(n));
-    return true;
-  } catch (e) { alert('연동하지 못했습니다: ' + e.message); return false; }
-}
-
-/* ===================== 접속 잠금 ===================== */
-// 페이지를 새로 열 때(새 탭·앱 다시 실행·QR로 연결) 처음 한 번 관리자 비밀번호를 받습니다.
-const GATE_KEY = 'deskUnlocked';
-const gateOk = () => { try { return sessionStorage.getItem(GATE_KEY) === '1'; } catch (e) { return false; } };
-const setGateOk = v => { try { v ? sessionStorage.setItem(GATE_KEY, '1') : sessionStorage.removeItem(GATE_KEY); } catch (e) {} };
-let gateFails = 0, gateWaitUntil = 0;
-
-function showGate() {
-  return new Promise(resolve => {
-    const el = $('#gate');
-    // pin: 비밀번호 입력 / set: 새 비밀번호 정하기 / key: 처음 쓰는 기기 → 연동 비밀키로 시트 연결
-    let m = state.settings.adminPin ? 'pin' : (!syncOn() && state.settings.syncUrl ? 'key' : 'set');
-    const render = () => {
-      $('#gateTitle').textContent = { pin: '관리자 비밀번호', set: '관리자 비밀번호 설정', key: '처음 사용하는 기기입니다' }[m];
-      $('#gateDesc').innerHTML = {
-        pin: '접수데스크를 사용하려면 관리자 비밀번호를 입력하세요.',
-        set: '사용할 관리자 비밀번호(숫자 4자리 이상)를 정해 주세요.',
-        key: '구글 시트 연동 비밀키를 입력하면 명단과 설정을 받아옵니다.<br>그다음 관리자 비밀번호로 접속합니다.',
-      }[m];
-      const inp = $('#gateIn');
-      inp.value = ''; inp.inputMode = m === 'key' ? 'text' : 'numeric';
-      inp.placeholder = m === 'key' ? '연동 비밀키' : '비밀번호';
-      $('#gateIn2').value = ''; $('#gateIn2').classList.toggle('hidden', m !== 'set');
-      $('#gateSkip').classList.toggle('hidden', m !== 'key');
-      $('#gateMsg').innerHTML = '';
-      setTimeout(() => inp.focus(), 30);
-    };
-    const err = t => { $('#gateMsg').innerHTML = `<div class="msg err">${esc(t)}</div>`; };
-    const done = () => {
-      setGateOk(true);
-      el.classList.add('hidden');
-      $('#gateOk').onclick = $('#gateSkip').onclick = $('#gateIn').onkeydown = $('#gateIn2').onkeydown = null;
-      resolve();
-    };
-    const ok = async () => {
-      const v = $('#gateIn').value.trim();
-      if (m === 'pin') {
-        if (Date.now() < gateWaitUntil) return err(`잠시 후 다시 시도하세요. (${Math.ceil((gateWaitUntil - Date.now()) / 1000)}초)`);
-        if (v === state.settings.adminPin) { gateFails = 0; return done(); }
-        $('#gateIn').value = '';
-        if (++gateFails >= 5) { gateFails = 0; gateWaitUntil = Date.now() + 30000; return err('5회 틀려서 30초 동안 입력할 수 없습니다.'); }
-        return err('비밀번호가 맞지 않습니다.');
-      }
-      if (m === 'set') {
-        if (!/^\d{4,}$/.test(v)) return err('숫자 4자리 이상으로 입력하세요.');
-        if (v !== $('#gateIn2').value.trim()) return err('두 번 입력한 비밀번호가 다릅니다.');
-        state.settings.adminPin = v; await saveSettingsDb(); pushSettings();
-        return done();
-      }
-      if (!v) return err('연동 비밀키를 입력하세요.');
-      $('#gateMsg').innerHTML = '<div class="msg warn">연결 확인 중…</div>';
-      try {
-        const n = await connectSync(state.settings.syncUrl, v);
-        if (n === null) return render();
-        m = state.settings.adminPin ? 'pin' : 'set';
-        render();
-        $('#gateMsg').innerHTML = `<div class="msg ok">${syncCountMsg(n)}</div>`;
-      } catch (e) { err('연결하지 못했습니다: ' + (e.name === 'AbortError' ? '응답 시간 초과' : e.message)); }
-    };
-    const onKey = e => { if (e.key === 'Enter') ok(); };
-    $('#gateOk').onclick = ok;
-    $('#gateIn').onkeydown = onKey; $('#gateIn2').onkeydown = onKey;
-    $('#gateSkip').onclick = () => { m = 'set'; render(); };
-    el.classList.remove('hidden');
-    render();
-  });
-}
-
-/* ===================== 모바일 · 오프라인 ===================== */
-if ('serviceWorker' in navigator && location.protocol === 'https:') {
-  // 새 버전이 올라오면 자동 적용: 5분마다 확인하고, 접수 중이 아닐 때(조회 화면이 비어 있을 때) 새로고침
-  navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(reg => {
-    setInterval(() => reg.update().catch(() => {}), 5 * 60 * 1000);
-    document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update().catch(() => {}); });
-  }).catch(() => {});
-  let hadCtrl = !!navigator.serviceWorker.controller;
-  navigator.serviceWorker.addEventListener('controllerchange', () => {
-    if (!hadCtrl) { hadCtrl = true; return; }          // 첫 설치는 새로고침 불필요
-    state.needReload = true; reloadIfIdle();
-  });
-}
-function reloadIfIdle() {
-  if (!state.needReload) return;
-  const busy = state.view !== 'view-lookup' || $('#q').value.trim() || document.querySelector('.modal:not(.hidden)');
-  if (!busy) location.reload();
-}
-setInterval(reloadIfIdle, 30 * 1000);
-if (navigator.storage && navigator.storage.persist) {   // 브라우저가 기록을 임의로 지우지 않도록 요청
-  navigator.storage.persist().catch(() => {});
-}
-// 화면을 돌렸을 때 서명 칸 크기 맞추기 (서명 전일 때만)
-window.addEventListener('resize', () => {
-  if (state.view === 'view-confirm' && inked === 0) sizeSig();
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-slot],[data-cday]');
+  if (!t || t.disabled) return;
+  if (t.dataset.cday) { S.cday = t.dataset.cday; return renderConsult(); }
+  openBook(t.dataset.slot);
 });
+function setComp(n) { S.comp = Math.max(0, Math.min(10, n)); $('#compN').textContent = S.comp; }
+$('#compMinus').onclick = () => setComp(S.comp - 1); $('#compPlus').onclick = () => setComp(S.comp + 1);
+function openBook(slot) {
+  const d = cDay(S.cday);
+  S.slot = slot; setComp(0);
+  $('#bookTitle').textContent = `${dateKo(d.date)} ${timeKo(slot)} 상담 신청`;
+  $('#bookSub').textContent = `${d.name} · ${d.place || ''} · 30분`;
+  $('#bookYes').disabled = false; $('#bookYes').textContent = '신청하기';
+  $('#mBook').classList.remove('hidden');
+}
+$('#bookNo').onclick = () => $('#mBook').classList.add('hidden');
+$('#bookYes').onclick = async () => {
+  if (S.busy) return; S.busy = true;
+  $('#bookYes').disabled = true; $('#bookYes').textContent = '신청 중…';
+  const r = await post({ action: 'c_book', ...S.who, day: S.cday, slot: S.slot, companions: S.comp });
+  S.busy = false; $('#mBook').classList.add('hidden');
+  await loadConsultBoard();
+  if (r.ok) { S.cme.booking = r.booking; S.my = null; renderConsult(); openQ(true); return; }
+  if (r.error === 'full') await popup({ ico: '⛔', title: '신청할 수 없습니다', body: `<p><b>${esc(S.slot)}</b> 상담은 방금 <b>마감</b>되었습니다.</p><p class="muted">동시에 신청한 경우 먼저 도착한 순서(초 단위 선착순)로 접수됩니다.<br>다른 시간을 선택해 주세요.</p>` });
+  else if (r.error === 'already') { S.cme.booking = r.booking; await popup({ ico: '📌', title: '이미 신청한 상담이 있습니다', body: '<p>상담은 <b>1인 1건</b>만 신청할 수 있습니다.<br>시간을 바꾸려면 신청한 상담을 취소한 뒤 다시 신청해 주세요.</p>' }); }
+  else if (r.error === 'notOpen') { S.offset = r.now - Date.now(); await popup({ ico: '⏰', title: '아직 신청 시작 전입니다', body: `<p>상담 신청은 <b>${esc(dtText(r.openAt))}</b>부터 가능합니다.</p>` }); }
+  else await popup({ ico: '⚠️', title: '신청하지 못했습니다', body: `<p>${CERR[r.error] || esc(r.error)}</p>` });
+  renderConsult();
+};
 
-/* ===================== 시작 ===================== */
-(async function init() {
-  try { await DB.open(); }
-  catch (e) { alert('이 브라우저에서는 데이터를 저장할 수 없습니다. 크롬(Chrome)으로 열어 주세요.'); }
-  const saved = await DB.get('settings').catch(() => null);
-  state.settings = applyDefaults({ ...DEFAULT_SETTINGS, sessionInfo: {}, ...(saved || {}) });
-  state.applicants = (await DB.get('applicants').catch(() => null)) || [];
-  state.applicants.forEach(a => { if (a.session === undefined || !SESSIONS.some(s => s.code === a.session)) a.session = detectSession(a.receiptNo, a.sessionText || a.session); });
-  ((await DB.all('attend').catch(() => [])) || []).forEach(r => state.attend.set(r.id, r));
-  ((await DB.all('approvals').catch(() => [])) || []).forEach(r => state.approvals.set(r.id, r));
-  state.walkins = (await DB.get('walkins').catch(() => null)) || [];
-  state.consults = new Map(((await DB.get('consults').catch(() => null)) || []).map(c => [c.id, c]));
-  state.consultDays = (await DB.get('consultDays').catch(() => null)) || [];
-  state.waitlist = (await DB.get('waitlist').catch(() => null)) || [];
-  state.outbox = (await DB.get('outbox').catch(() => null)) || [];
-  state.lastSync = (await DB.get('lastSync').catch(() => null)) || 0;
-  state.lastResetAt = (await DB.get('lastResetAt').catch(() => null)) || 0;
-  updateSyncUi();
-  await handleConnectLink();
-  const syncP = syncOn() ? syncTick(!state.applicants.length) : Promise.resolve();
-  if (!state.settings.adminPin) await syncP;        // 비밀번호를 시트에서 받아와야 하는 경우
-  if (!gateOk()) await showGate();                  // 페이지를 새로 열면 처음 한 번 비밀번호
-  await syncP;
-  refreshHeader(); refreshAdminUi();
-  if (!state.applicants.length) go('view-setup');
-  else if (!today()) go('view-session');
-  else go('view-lookup');
+let qc = 0;
+function setQc(n) { qc = Math.max(0, Math.min(10, n)); $('#qcN').textContent = qc; }
+$('#qcMinus').onclick = () => setQc(qc - 1); $('#qcPlus').onclick = () => setQc(qc + 1);
+function openQ(justBooked) {
+  const bk = S.cme.booking;
+  $('#qSteps').classList.toggle('hidden', !justBooked);
+  $('#qText').value = bk.question || ''; setQc(bk.companions || 0); $('#qErr').innerHTML = '';
+  $('#qMsg').innerHTML = justBooked ? `<div class="msg ok">✓ <b>${esc(dateKo((cDay(bk.day) || {}).date))} ${esc(timeKo(bk.slot))}</b> 상담이 신청되었습니다.</div>` : '';
+  $('#mQ').classList.remove('hidden');
+  setTimeout(() => $('#qText').focus(), 50);
+}
+$('#btnEditQ').onclick = () => openQ(false);
+$('#qSave').onclick = async () => {
+  const q = $('#qText').value.trim();
+  if (!q) return $('#qErr').innerHTML = '<div class="msg err">상담받고 싶은 내용을 간단하게라도 적어 주세요.</div>';
+  $('#qSave').disabled = true;
+  const r = await post({ action: 'c_question', ...S.who, id: S.cme.booking.id, question: q, companions: qc });
+  $('#qSave').disabled = false;
+  if (!r.ok) return $('#qErr').innerHTML = `<div class="msg err">${CERR[r.error] || esc(r.error)}</div>`;
+  S.cme.booking = r.booking; $('#mQ').classList.add('hidden'); renderConsult();
+  popup({ ico: '✅', title: '제출되었습니다', body: '<p>전문가가 미리 검토하여 상담을 준비하겠습니다.<br>상담 시작 <b>5분 전</b>까지 대면 상담 데스크에 도착해 주세요.</p>' });
+};
+$('#qLater').onclick = async () => {
+  const ok = await popup({ ico: '📝', title: '질문을 나중에 작성하시겠어요?', yes: '지금 작성하기', no: '나중에 작성',
+    body: '<p>질문을 제출하지 않고 <b>당일 현장에서 문의하시면 정확한 상담이 어려울 수 있습니다.</b></p><p class="muted">구체적으로 쓰기 어려우시면 간단하게라도 작성해 주세요. 이 페이지에서 언제든 다시 작성할 수 있습니다.</p>' });
+  if (!ok) { $('#mQ').classList.add('hidden'); renderConsult(); }
+};
+$('#btnCCancel').onclick = async () => {
+  const bk = S.cme.booking;
+  const ok = await popup({ ico: '⚠️', title: '상담 신청을 취소하시겠습니까?', yes: '취소하기', no: '아니요',
+    body: `<p><b>${esc(dateKo((cDay(bk.day) || {}).date))} ${esc(timeKo(bk.slot))}</b> 상담을 취소합니다.</p>
+      <p style="color:var(--err)">취소한 시간은 즉시 다른 분께 열립니다.<br>신청이 몰리면 <b>다시 신청하기 어려울 수 있습니다.</b></p>
+      <p class="muted" style="font-size:14px">설명회 참석 신청은 그대로 유지됩니다.</p>` });
+  if (!ok) return;
+  const r = await post({ action: 'c_cancel', ...S.who, id: bk.id });
+  if (!r.ok) return popup({ ico: '⚠️', title: '취소하지 못했습니다', body: `<p>${CERR[r.error] || esc(r.error)}</p>` });
+  S.cme.booking = null; S.cme.lastCanceled = null; S.my = null; await loadConsultBoard(); renderConsult();
+  popup({ ico: '✓', title: '취소되었습니다', body: '<p>다른 시간으로 신청하시려면 시간표에서 다시 선택해 주세요.</p>' });
+};
+
+/* ---------- 시작 ---------- */
+(async () => {
+  S.who = store.get(); syncWhoUi();
+  await loadReg();
+  const t = location.hash.replace('#', '');
+  tab(['my', 'consult'].includes(t) ? t : 'apply');
 })();
 </script>
 </body>

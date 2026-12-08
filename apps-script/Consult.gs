@@ -45,6 +45,7 @@ function consultPost_(b) {
       case 'c_staff_list':   return consultStaffList_(b);
       case 'c_staff_cancel': return consultStaffCancel_(b, now);
       case 'c_staff_book':   return consultStaffBook_(b, now);
+      case 'c_staff_done':   return consultStaffDone_(b, now);
       default: return { ok: false, error: 'action' };
     }
   } catch (err) {
@@ -129,6 +130,7 @@ function consultExperts_() {
 
 function consultAll_() { return pullTable('consults', 0).filter(r => !r.deleted); }
 const cActive = r => r.status === 'active';
+const cHolds = r => r.status === 'active' || r.status === 'done';   // 자리·1인 1건 계산 (상담 완료도 포함)
 
 /* ---------- 신청 자격: 설명회 신청(확정) 또는 참석 기록 ---------- */
 function consultEligibility_() {
@@ -186,7 +188,7 @@ function consultBoard_(dayId) {
     try { consultSweep_(false); } catch (e) {}
     const experts = consultExperts_();
     const taken = {};                          // day → slot → 신청 수
-    consultAll_().filter(cActive).forEach(r => {
+    consultAll_().filter(cHolds).forEach(r => {
       const d = taken[r.day] || (taken[r.day] = {});
       d[r.slot] = (d[r.slot] || 0) + 1;
     });
@@ -201,7 +203,7 @@ function consultMe_(b) {
   const who = consultPerson_(b);
   if (who.error) return { ok: false, error: who.error };
   const mine = consultAll_().filter(r => r.personKey === who.key);
-  const booking = mine.find(cActive) || null;
+  const booking = mine.find(cHolds) || null;
   const lastCanceled = booking ? null : mine.filter(r => r.status === 'canceled' && r.cancelBy !== 'self')
     .sort((a, c) => (c.canceledAt || 0) - (a.canceledAt || 0))[0] || null;
   return { ok: true, now: Date.now(), name: who.person.name, org: who.person.org, days: who.days,
@@ -214,7 +216,7 @@ const consultPublic_ = r => ({ id: r.id, day: r.day, slot: r.slot, companions: r
 function consultPickExpert_(dayId, slot, all) {
   const experts = consultExperts_();
   const busy = {}, load = {};
-  all.filter(r => cActive(r) && r.day === dayId).forEach(r => {
+  all.filter(r => cHolds(r) && r.day === dayId).forEach(r => {
     load[r.expert] = (load[r.expert] || 0) + 1;
     if (r.slot === slot) busy[r.expert] = true;
   });
@@ -257,8 +259,8 @@ function consultBook_(b, now) {
   const bad = consultCheckSlot_(day, b.slot, now);
   if (bad) return { ok: false, error: bad };
   const all = consultAll_();
-  const mine = all.find(r => cActive(r) && r.personKey === who.key);
-  if (mine) return { ok: false, error: 'already', booking: consultPublic_(mine) };     // 1인 1건
+  const mine = all.find(r => cHolds(r) && r.personKey === who.key);
+  if (mine) return { ok: false, error: 'already', booking: consultPublic_(mine) };     // 1인 1건 (상담 완료 포함)
   const res = consultCreate_({ day: day.id, slot: b.slot, name: who.person.name, phone: b.phone, org: who.person.org,
     receiptNo: who.person.receiptNo, projectNo: who.person.projectNo, companions: b.companions, source: 'web' }, all, now);
   return res.ok ? { ok: true, booking: consultPublic_(res.booking) } : res;
@@ -329,6 +331,19 @@ function consultStaffCancel_(b, now) {
   return { ok: true };
 }
 
+// 상담 완료 처리 (전문가는 자기 상담만) · undo: true 면 완료 취소
+function consultStaffDone_(b, now) {
+  const a = consultAuth_(b);
+  if (!a) return { ok: false, error: 'auth' };
+  const r = consultAll_().find(x => x.id === b.id);
+  if (!r || (b.undo ? r.status !== 'done' : r.status !== 'active')) return { ok: false, error: 'notFound' };
+  if (a.role === 'expert' && r.expert !== a.expert.no) return { ok: false, error: 'auth' };
+  if (b.undo) { r.status = 'active'; r.doneAt = ''; r.doneAtText = ''; r.doneBy = ''; }
+  else { r.status = 'done'; r.doneAt = now; r.doneAtText = cNowText(now); r.doneBy = a.role === 'admin' ? '관리자' : '전문가 ' + a.expert.name; }
+  upsert('consults', r, false);
+  return { ok: true };
+}
+
 // 설명회 당일 현장 상담 접수 (관리자): 남은 자리만, 명단 확인 없이 받을 수 있음
 function consultStaffBook_(b, now) {
   const a = consultAuth_(b);
@@ -339,7 +354,7 @@ function consultStaffBook_(b, now) {
   if (!cNormName(b.name) || cNormPhone(b.phone).length < 10) return { ok: false, error: 'input' };
   const all = consultAll_();
   const key = cPersonKey(b.name, b.phone);
-  const mine = all.find(r => cActive(r) && r.personKey === key);
+  const mine = all.find(r => cHolds(r) && r.personKey === key);
   if (mine) return { ok: false, error: 'already', booking: mine };
   const p = consultEligibility_()[key] || {};
   return consultCreate_({ day: day.id, slot: b.slot, name: cNormName(b.name), phone: b.phone, org: b.org || p.org || '',

@@ -1,8 +1,8 @@
 // 오프라인 동작용 서비스 워커
-// index.html을 고친 뒤 다시 올릴 때는 아래 VERSION 숫자를 올려 주세요.
-const VERSION = 'v91';
+// 페이지를 고친 뒤 다시 올릴 때는 아래 VERSION 숫자를 올려 주세요.
+const VERSION = 'v92';
 const CACHE = 'checkin-desk-' + VERSION;
-const SHELL = ['./', './index.html', './cert.html', './qr.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
+const SHELL = ['./admin.html', './admin-ext.js', './cert.html', './qr.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil((async () => {
@@ -24,20 +24,16 @@ self.addEventListener('fetch', e => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
 
-  // 페이지: 인터넷이 되면 최신본, 안 되면 저장본
+  // 페이지: 인터넷이 되면 최신본, 안 되면 그 페이지의 저장본 (페이지마다 따로 저장)
   if (req.mode === 'navigate') {
+    const key = url.origin + url.pathname;
     e.respondWith((async () => {
       try {
         const r = await fetch(req, { cache: 'no-cache' });   // 브라우저 임시 저장본 말고 서버 최신본 확인
-        if (r.ok) {
-          const c = await caches.open(CACHE);
-          const page = url.pathname.endsWith('cert.html') ? './cert.html' : './index.html';
-          c.put(page, r.clone());
-        }
+        if (r.ok) (await caches.open(CACHE)).put(key, r.clone());
         return r;
       } catch (err) {
-        if (url.pathname.endsWith('cert.html')) return caches.match('./cert.html');
-        return (await caches.match('./index.html')) || (await caches.match('./'));
+        return (await caches.match(key)) || (await caches.match('./admin.html'));
       }
     })());
     return;
