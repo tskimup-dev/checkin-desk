@@ -507,7 +507,7 @@
   </div>
 </div>
 
-<!-- 현장 1:1 상담 신청 제안 (선택) -->
+<!-- 현장 1:1 맞춤 상담 신청 제안 (선택) -->
 <div id="consultOfferModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="coTitle">
   <div class="modal-card center" style="max-width:560px;word-break:keep-all">
     <div style="font-size:40px;line-height:1">💬</div>
@@ -525,13 +525,13 @@
   .co-slot:hover{background:var(--primary-bg)}
 </style>
 
-<!-- 1:1 상담 신청자 안내 (서명 후, 확인증 전에) -->
+<!-- 1:1 맞춤 상담 신청자 안내 (서명 후, 확인증 전에) -->
 <div id="consultBookModal" class="modal hidden" role="alertdialog" aria-modal="true" aria-labelledby="cbTitle">
   <div class="modal-card center" style="max-width:460px;word-break:keep-all">
     <div style="font-size:40px;line-height:1">📅</div>
-    <h2 id="cbTitle" style="margin:8px 0 12px">1:1 대면 상담 예정 안내</h2>
-    <p style="margin:0 0 10px;font-size:17px;line-height:1.6"><b id="cbWhen" style="color:var(--primary)"></b>에<br>1:1 대면 상담이 예정되어 있습니다.</p>
-    <p style="margin:0;font-size:16px;line-height:1.6">상담 시작 <b>5분 전(<span id="cbEarly"></span>)</b>까지<br>시간 맞춰 <b>대면 상담 데스크</b>에 도착해 주세요.</p>
+    <h2 id="cbTitle" style="margin:8px 0 12px">1:1 맞춤 상담 예정 안내</h2>
+    <p style="margin:0 0 10px;font-size:17px;line-height:1.6"><b id="cbWhen" style="color:var(--primary)"></b>에<br>1:1 맞춤 상담이 예정되어 있습니다.</p>
+    <p style="margin:0;font-size:16px;line-height:1.6">상담 시작 <b>5분 전(<span id="cbEarly"></span>)</b>까지<br>시간 맞춰 <b>맞춤 상담 데스크</b>에 도착해 주세요.</p>
     <button type="button" class="primary big" id="consultBookOk" style="width:100%;margin-top:18px">예</button>
     <button type="button" id="consultBookMove" style="width:100%;margin-top:8px">상담 시간 변경 (남은 시간으로)</button>
   </div>
@@ -807,7 +807,7 @@ function go(id) {
   if (id === 'view-list') { if (!state.listSession) state.listSession = today() || SESSIONS[0].code; renderList(); }
   if (id === 'view-approve') renderApprovals();
   if (id === 'view-setup') { fillSettingsForm(); showImportInfo(); fillSyncForm(); }
-  if (window.EXT && EXT[id]) EXT[id]();              // 신청 현황 · 1:1 상담 (admin-ext.js)
+  if (window.EXT && EXT[id]) EXT[id]();              // 신청 현황 · 1:1 맞춤 상담 (admin-ext.js)
   window.scrollTo(0, 0);
 }
 
@@ -1206,11 +1206,11 @@ async function submitCheckin() {
   refreshHeader();
   let cb = consultBookingOf(a);
   if (!cb) cb = await consultOffer(a);                          // 상담 미신청자: 희망하면 남은 시간대에 바로 신청
-  if (cb) await consultBookingNotice(cb);                       // 1:1 상담 신청자: 상담 시각 안내
+  if (cb) await consultBookingNotice(cb);                       // 1:1 맞춤 상담 신청자: 상담 시각 안내
   else if (isConsultAgency(a.specOrg)) await consultNotice();   // 농림식품기술기획평가원: 상담 안내 후 확인증
   showCert(rec);
 }
-// 1:1 상담 신청 내역 (상담 신청 페이지에서 받은 것, 시트로 동기화)
+// 1:1 맞춤 상담 신청 내역 (상담 신청 페이지에서 받은 것, 시트로 동기화)
 const cPKey = (n, p) => String(n || '').replace(/\s/g, '') + '|' + normPhone(p);
 function consultBookingOf(a) {
   if (!state.consults) return null;
@@ -1290,7 +1290,7 @@ async function consultSlotPicker(sess, opts) {
 // 현장 상담 신청 제안 (선택)
 function consultOffer(a) {
   return consultSlotPicker(today(), { quietIfNone: true, title: '[선택사항] 1:1 맞춤 상담', noLabel: '상담 신청 안 함', pinWhat: `${a.name}님 현장 상담 신청`,
-    html: `<b>${esc(a.name)}님</b>, 회계법인 연구비 전문가와 <b>30분 1:1 상담</b>을 원하시면<br>아래 <b>남은 시간</b>을 눌러 바로 신청하세요.`,
+    html: `<b>${esc(a.name)}님</b>, 연구비 컨설턴트와 <b>30분 1:1 맞춤 상담</b>을 원하시면<br>아래 <b>남은 시간</b>을 눌러 바로 신청하세요.`,
     act: (day, slot) => api({ action: 'c_staff_book', day: day.id, slot, name: a.name, phone: a.phone, org: a.org, projectNo: a.projectNo || '', companions: 0 }) });
 }
 // 상담 시간 변경 (당일, 남은 자리)
@@ -1987,7 +1987,7 @@ async function pull(fromZero, withApplicants) {
     applyDefaults(state.settings);
     await saveSettingsDb();
   }
-  if (r.consults && r.consults.length || fromZero) {          // 1:1 상담 신청 내역
+  if (r.consults && r.consults.length || fromZero) {          // 1:1 맞춤 상담 신청 내역
     if (!state.consults || fromZero) state.consults = new Map();
     (r.consults || []).forEach(c => c.deleted ? state.consults.delete(c.id) : state.consults.set(c.id, c));
     await DB.set('consults', [...state.consults.values()]).catch(() => {});
@@ -2243,7 +2243,7 @@ window.addEventListener('resize', () => {
   state.lastResetAt = (await DB.get('lastResetAt').catch(() => null)) || 0;
   updateSyncUi();
   if (document.readyState === 'loading') await new Promise(r => document.addEventListener('DOMContentLoaded', r));
-  if (window.EXT && EXT.expertStart && EXT.expertStart()) return;   // 상담 전문가 화면 (관리자 기능 없음)
+  if (window.EXT && EXT.expertStart && EXT.expertStart()) return;   // 연구비 컨설턴트 화면 (관리자 기능 없음)
   await handleConnectLink();
   const syncP = syncOn() ? syncTick(!state.applicants.length) : Promise.resolve();
   if (!state.settings.adminPin) await syncP;        // 비밀번호를 시트에서 받아와야 하는 경우
