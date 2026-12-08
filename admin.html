@@ -11,7 +11,8 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="icon-192.png">
-<title>설명회 접수데스크</title>
+<title>설명회 관리데스크</title>
+<meta name="robots" content="noindex">
 <style>
   :root{
     --bg:#f3f5f8; --card:#fff; --line:#e2e6ec; --text:#16202c; --muted:#6b7684;
@@ -786,6 +787,7 @@ function go(id) {
   if (id === 'view-list') { if (!state.listSession) state.listSession = today() || SESSIONS[0].code; renderList(); }
   if (id === 'view-approve') renderApprovals();
   if (id === 'view-setup') { fillSettingsForm(); showImportInfo(); fillSyncForm(); }
+  if (window.EXT && EXT[id]) EXT[id]();              // 신청 현황 · 1:1 상담 (admin-ext.js)
   window.scrollTo(0, 0);
 }
 
@@ -2134,6 +2136,8 @@ window.addEventListener('resize', () => {
   state.lastSync = (await DB.get('lastSync').catch(() => null)) || 0;
   state.lastResetAt = (await DB.get('lastResetAt').catch(() => null)) || 0;
   updateSyncUi();
+  if (document.readyState === 'loading') await new Promise(r => document.addEventListener('DOMContentLoaded', r));
+  if (window.EXT && EXT.expertStart && EXT.expertStart()) return;   // 상담 전문가 화면 (관리자 기능 없음)
   await handleConnectLink();
   const syncP = syncOn() ? syncTick(!state.applicants.length) : Promise.resolve();
   if (!state.settings.adminPin) await syncP;        // 비밀번호를 시트에서 받아와야 하는 경우
@@ -2145,5 +2149,6 @@ window.addEventListener('resize', () => {
   else go('view-lookup');
 })();
 </script>
+<script src="admin-ext.js"></script>
 </body>
 </html>
