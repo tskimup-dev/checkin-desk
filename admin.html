@@ -506,6 +506,24 @@
   </div>
 </div>
 
+<!-- 현장 1:1 상담 신청 제안 (선택) -->
+<div id="consultOfferModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="coTitle">
+  <div class="modal-card center" style="max-width:560px;word-break:keep-all">
+    <div style="font-size:40px;line-height:1">💬</div>
+    <h2 id="coTitle" style="margin:8px 0 6px">[선택사항] 1:1 맞춤 상담</h2>
+    <p style="margin:0 0 12px;font-size:16px;line-height:1.6"><b id="coWho"></b>, 회계법인 연구비 전문가와 <b>30분 1:1 상담</b>을 원하시면<br>아래 <b>남은 시간</b>을 눌러 바로 신청하세요.</p>
+    <div id="coSlots" class="co-grid"></div>
+    <div id="coMsg"></div>
+    <button type="button" id="coNo" style="width:100%;margin-top:14px">상담 신청 안 함</button>
+  </div>
+</div>
+<style>
+  .co-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}
+  .co-slot{display:flex;flex-direction:column;align-items:center;padding:10px 4px;border:1.5px solid #b9cdf0;border-radius:12px;background:#fff}
+  .co-slot b{font-size:18px} .co-slot small{color:var(--primary);font-weight:600}
+  .co-slot:hover{background:var(--primary-bg)}
+</style>
+
 <!-- 1:1 상담 신청자 안내 (서명 후, 확인증 전에) -->
 <div id="consultBookModal" class="modal hidden" role="alertdialog" aria-modal="true" aria-labelledby="cbTitle">
   <div class="modal-card center" style="max-width:460px;word-break:keep-all">
@@ -1184,7 +1202,8 @@ async function submitCheckin() {
   state.current = null;
   btn.disabled = false;
   refreshHeader();
-  const cb = consultBookingOf(a);
+  let cb = consultBookingOf(a);
+  if (!cb) cb = await consultOffer(a);                          // 상담 미신청자: 희망하면 남은 시간대에 바로 신청
   if (cb) await consultBookingNotice(cb);                       // 1:1 상담 신청자: 상담 시각 안내
   else if (isConsultAgency(a.specOrg)) await consultNotice();   // 농림식품기술기획평가원: 상담 안내 후 확인증
   showCert(rec);
@@ -1197,6 +1216,12 @@ function consultBookingOf(a) {
   return [...state.consults.values()].find(c => c.status === 'active' &&
     ((a.receiptNo && c.receiptNo === a.receiptNo) || c.personKey === k)) || null;
 }
+function consultHoldOf(a) {                         // 참석자 명단 표시용: 신청 중이거나 완료된 상담
+  if (!state.consults) return null;
+  const k = cPKey(a.name, a.phone);
+  return [...state.consults.values()].find(c => (c.status === 'active' || c.status === 'done') &&
+    ((a.receiptNo && c.receiptNo === a.receiptNo) || c.personKey === k)) || null;
+}
 function consultWhen(c) {
   const d = (state.consultDays || []).find(x => x.id === c.day);
   const m = d && String(d.date).match(/(\d{4})\D+(\d{1,2})\D+(\d{1,2})/);
@@ -1204,6 +1229,52 @@ function consultWhen(c) {
   const early = h * 60 + mi - 5;
   return { date: m ? `${+m[2]}월 ${+m[3]}일` : '', time: `${h}시 ${String(mi).padStart(2, '0')}분`,
            early: `${Math.floor(early / 60)}시 ${String(early % 60).padStart(2, '0')}분`, place: d ? d.place : '' };
+}
+// 현장 상담 신청 제안 (선택): 이 회차의 상담 일정에 남은 시간대가 있을 때만
+async function consultOffer(a) {
+  if (!syncOn() || !navigator.onLine) return null;
+  let b;
+  try {
+    const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 4000);
+    b = await (await fetch(state.settings.syncUrl + '?action=c_board', { signal: ctl.signal })).json();
+    clearTimeout(tm);
+  } catch (e) { return null; }
+  if (!b || !b.ok || !b.cap) return null;
+  const day = (b.days || []).find(d => (d.sessions || []).includes(today()));
+  if (!day) return null;
+  const at = t => { const m = String(day.date).match(/(\d{4})\D+(\d{1,2})\D+(\d{1,2})/); const [h, mi] = t.split(':').map(Number); return m ? Date.UTC(+m[1], +m[2] - 1, +m[3], h - 9, mi) : NaN; };
+  const nowS = b.now || Date.now();
+  const open = () => b.slots.filter(t => at(t) > nowS && b.cap - ((b.taken[day.id] || {})[t] || 0) > 0);
+  if (!open().length) return null;
+  state.consultDays = b.days;
+  return new Promise(res => {
+    const m = $('#consultOfferModal');
+    const draw = msg => {
+      $('#coSlots').innerHTML = open().map(t => `<button type="button" class="co-slot" data-co="${t}"><b>${t}</b><small>잔여 ${b.cap - ((b.taken[day.id] || {})[t] || 0)}</small></button>`).join('')
+        || '<p class="muted">남은 시간대가 없습니다.</p>';
+      $('#coMsg').innerHTML = msg || '';
+    };
+    $('#coWho').textContent = `${a.name}님`;
+    draw();
+    m.classList.remove('hidden');
+    const close = v => { m.classList.add('hidden'); $('#coSlots').onclick = $('#coNo').onclick = null; res(v); };
+    $('#coNo').onclick = () => close(null);
+    $('#coSlots').onclick = async e => {
+      const x = e.target.closest('[data-co]'); if (!x) return;
+      $('#coSlots').querySelectorAll('button').forEach(z => z.disabled = true);
+      let r;
+      try { r = await api({ action: 'c_staff_book', day: day.id, slot: x.dataset.co, name: a.name, phone: a.phone, org: a.org, projectNo: a.projectNo || '', companions: 0 }); }
+      catch (err) { r = { ok: false, error: err.message }; }
+      if (r.ok) {
+        if (!state.consults) state.consults = new Map();
+        state.consults.set(r.booking.id, r.booking);
+        return close(r.booking);
+      }
+      if (r.error === 'already' && r.booking) return close(r.booking);
+      try { const nb = await (await fetch(state.settings.syncUrl + '?action=c_board')).json(); if (nb.ok) b = nb; } catch (err) {}
+      draw(`<div class="msg err">${r.error === 'full' ? `${x.dataset.co}은(는) 방금 마감되었습니다. 다른 시간을 골라 주세요.` : '신청하지 못했습니다: ' + esc(r.error || '')}</div>`);
+    };
+  });
 }
 function consultBookingNotice(c) {
   const w = consultWhen(c);
@@ -1417,7 +1488,9 @@ function renderList() {
     const c = catOf(r);
     const px = r.rec && r.rec.proxyName ? `<span class="pill warn">대리 참석</span> <span class="muted" style="font-size:12px">${esc(r.rec.proxyName)} · ${esc(maskPhone(r.rec.proxyPhone))}</span> ` : '';
     const ml = r.rec && r.rec.mailWant ? `<span class="pill ok">참석 확인증 이메일 신청</span> <span style="font-size:12px">${esc(r.rec.mailWant)}</span> ` : '';
-    const note = ml + px + (c === 'over' ? `<span class="muted" style="font-size:13px">${esc(sourceLabel(r))}</span>` : !r.walkin || c === 'walkin' ? ''
+    const cs = consultHoldOf(r.a);
+    const cn = cs ? `<span class="pill ${cs.status === 'done' ? 'ok' : 'warn'}" style="white-space:nowrap">상담 ${esc(cs.slot)}${cs.status === 'done' ? ' 완료' : ''}</span> ` : '';
+    const note = cn + ml + px + (c === 'over' ? `<span class="muted" style="font-size:13px">${esc(sourceLabel(r))}</span>` : !r.walkin || c === 'walkin' ? ''
       : `<span class="pill warn">타 회차 승인</span> <span class="muted" style="font-size:12px">${esc(sessLabel(r.a.session))}</span>`);
     let action = '';
     if (r.rec) action = `<button type="button" class="small" data-cert="${esc(r.rec.id)}">참석 확인증</button>

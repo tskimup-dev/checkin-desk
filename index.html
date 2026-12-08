@@ -148,6 +148,7 @@
   <!-- ===== 설명회 신청 ===== -->
   <section id="tab-apply">
     <div id="closedBox"></div>
+    <div id="consultBanner"></div>
     <div class="card">
       <h3>회차 선택 <span class="muted" style="font-size:13px;font-weight:400" id="boardAt"></span></h3>
       <div id="sessList"><p class="muted">회차 정보를 불러오는 중…</p></div>
@@ -446,6 +447,7 @@ document.addEventListener('click', e => {
   S.sel = t.dataset.sess; renderReg();
 });
 setInterval(() => { if (S.tab === 'apply' && !document.hidden) loadReg(); }, 5000);
+setInterval(async () => { if (S.tab === 'apply' && !document.hidden) { await loadConsultBoard(); renderConsultBanner(); } }, 15000);
 
 // 과제번호 조회
 $('#fProject').addEventListener('input', () => { S.proj = null; $('#projMsg').innerHTML = '<span style="color:#c2410c">조회 필요 · 과제번호 입력 후 조회해 주세요.</span>'; });
@@ -495,11 +497,11 @@ $('#applyForm').onsubmit = async e => {
     $('#applyForm').reset(); S.proj = null; S.sel = null; renderReg();
     $('#projMsg').innerHTML = '<span style="color:#c2410c">조회 필요 · 과제번호 입력 후 조회해 주세요.</span>';
     if (r.kind === 'confirmed') {
-      const go = await popup({ ico: '🎉', title: '참석 신청이 완료되었습니다', yes: '1:1 상담 신청하기', no: '닫기',
+      const go = await popup({ ico: '🎉', title: '참석 신청이 완료되었습니다', yes: '[선택사항] 1:1 맞춤 상담 신청하기', no: '닫기',
         body: `<div class="muted">접수번호</div><div class="rno">${esc(r.receiptNo)}</div>
           <p><b>${esc(s.name)}</b> · ${esc(dtText(s.at))}<br>${esc(s.place)}</p>
           <p class="muted" style="font-size:14px">신청 내역은 [내 신청 조회·취소]에서 성명과 휴대폰번호로 확인할 수 있습니다.</p>
-          <p style="background:var(--primary-bg);border-radius:10px;padding:10px;font-size:14px">설명회 참석자는 회계법인 전문가와 <b>1:1 대면 상담</b>(30분)을 신청할 수 있습니다.</p>` });
+          <p style="background:var(--primary-bg);border-radius:10px;padding:10px;font-size:14px">설명회 참석자는 원하시면 회계법인 전문가와 <b>1:1 맞춤 상담</b>(30분)을 신청할 수 있습니다.${consultLeftText(s.id)}<br><span class="muted">상담 신청은 선택사항이며, 나중에 [1:1 상담 신청] 탭에서도 할 수 있습니다.</span></p>` });
       if (go) tab('consult');
     } else {
       await popup({ ico: '⏳', title: '대기 신청이 접수되었습니다', body: `<div class="muted">대기 접수번호</div><div class="rno">${esc(r.receiptNo)}</div>
@@ -517,6 +519,23 @@ $('#applyForm').onsubmit = async e => {
   if (r.error === 'notOpen') return popup({ ico: '⏰', title: '아직 접수 시작 전입니다', body: `<p>접수는 <b>${esc(dtText(r.openAt))}</b>부터 가능합니다.</p>` });
   popup({ ico: '⚠️', title: '신청하지 못했습니다', body: `<p>${AERR[r.error] || esc(r.error)}</p>` });
 };
+
+// 상담 잔여 자리 (지나지 않은 시간대 기준)
+function consultLeft(session) {
+  const b = S.cboard; if (!b || !b.days) return null;
+  let left = 0, total = 0;
+  b.days.filter(d => !session || (d.sessions || []).includes(session)).forEach(d => b.slots.forEach(t => { if (atDay(d.date, t) <= now()) return; total += b.cap; left += Math.max(0, b.cap - ((b.taken[d.id] || {})[t] || 0)); }));
+  return { left, total };
+}
+const consultLeftText = session => { const c = consultLeft(session); return c && c.total ? `<br>현재 남은 상담 자리: <b>${c.left}자리</b>` : ''; };
+function renderConsultBanner() {
+  const c = consultLeft();
+  $('#consultBanner').innerHTML = c && c.left > 0 ? `<div class="card" style="border:1.5px solid var(--primary);background:var(--primary-bg)">
+    <div style="display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap">
+      <div><b style="font-size:17px">이미 설명회를 신청하셨나요?</b>
+        <div style="font-size:15px;margin-top:2px">[선택사항] 회계법인 전문가와 <b>1:1 맞춤 상담</b>(30분)을 신청할 수 있습니다.<br><span class="muted">남은 상담 자리 ${c.left}자리 · 선착순</span></div></div>
+      <button type="button" class="primary" data-tab-go="consult" style="white-space:nowrap">1:1 맞춤 상담 신청하기</button></div></div>` : '';
+}
 
 /* =====================================================================
    본인 확인 (내 신청 · 상담 공통)
@@ -583,8 +602,8 @@ function renderMy() {
   }).join('') + (c ? `<div class="card" style="border-color:var(--primary)"><b>1:1 대면 상담</b>
       <p style="margin:6px 0 0">${esc(consultWhenText(c))} 상담이 신청되어 있습니다.</p>
       <div class="btns"><button type="button" class="primary" data-tab-go="consult">상담 내역 보기</button></div></div>`
-    : (r.list.some(x => x.status === 'CONFIRMED') ? `<div class="card"><b>1:1 대면 상담</b><p style="margin:6px 0 0" class="muted">회계법인 전문가와 30분 1:1 상담을 신청할 수 있습니다.</p>
-      <div class="btns"><button type="button" class="primary" data-tab-go="consult">1:1 상담 신청하기</button></div></div>` : ''));
+    : (r.list.some(x => x.status === 'CONFIRMED') ? `<div class="card" style="border:1.5px solid var(--primary)"><b>1:1 맞춤 상담 (선택사항)</b><p style="margin:6px 0 0" class="muted">회계법인 전문가와 30분 1:1 상담을 신청할 수 있습니다.${consultLeftText((r.list.find(x => x.status === 'CONFIRMED') || {}).session)}</p>
+      <div class="btns"><button type="button" class="primary" data-tab-go="consult">[선택사항] 1:1 맞춤 상담 신청하기</button></div></div>` : ''));
 }
 function consultWhenText(c) {
   const d = S.cboard && S.cboard.days && S.cboard.days.find(x => x.id === c.day);
@@ -760,6 +779,7 @@ $('#btnCCancel').onclick = async () => {
 (async () => {
   S.who = store.get(); syncWhoUi();
   await loadReg();
+  await loadConsultBoard(); renderConsultBanner();
   const t = location.hash.replace('#', '');
   tab(['my', 'consult'].includes(t) ? t : 'apply');
 })();
