@@ -41,11 +41,13 @@ function consultPost_(b) {
       case 'c_book':     return consultBook_(b, now);
       case 'c_question': return consultQuestion_(b);
       case 'c_cancel':   return consultCancel_(b, now);
+      case 'c_move':     return consultMoveSelf_(b, now);
       case 'c_staff_login':  return consultStaffLogin_(b);
       case 'c_staff_list':   return consultStaffList_(b);
       case 'c_staff_cancel': return consultStaffCancel_(b, now);
       case 'c_staff_book':   return consultStaffBook_(b, now);
       case 'c_staff_done':   return consultStaffDone_(b, now);
+      case 'c_staff_move':   return consultStaffMove_(b, now);
       default: return { ok: false, error: 'action' };
     }
   } catch (err) {
@@ -206,7 +208,10 @@ function consultMe_(b) {
   const booking = mine.find(cHolds) || null;
   const lastCanceled = booking ? null : mine.filter(r => r.status === 'canceled' && r.cancelBy !== 'self')
     .sort((a, c) => (c.canceledAt || 0) - (a.canceledAt || 0))[0] || null;
-  return { ok: true, now: Date.now(), name: who.person.name, org: who.person.org, days: who.days,
+  const today = Utilities.formatDate(new Date(), CONSULT_TZ, 'yyyy-MM-dd');
+  const d = booking && consultDays_().find(x => x.id === booking.day);
+  const canMove = !!(booking && booking.status === 'active' && d && cDateKey(d.date) === today && consultAttended_(who.key, d));
+  return { ok: true, now: Date.now(), name: who.person.name, org: who.person.org, days: who.days, canMove,
            booking: booking && consultPublic_(booking), lastCanceled: lastCanceled && consultPublic_(lastCanceled) };
 }
 
@@ -288,6 +293,49 @@ function consultCancel_(b, now) {
   upsert('consults', r, false);
   CacheService.getScriptCache().remove('c_board');
   return { ok: true };
+}
+
+/* ---------- 상담 시간 변경 ---------- */
+const cDateKey = v => { const m = String(v).match(/(\d{4})\D+(\d{1,2})\D+(\d{1,2})/); return m ? m[1] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[3]).slice(-2) : ''; };
+// 상담일 회차에 설명회 참석(데스크 접수) 기록이 있는지
+function consultAttended_(key, day) {
+  return pullTable('attend', 0).some(r => !r.deleted && cPersonKey(r.name, r.phone) === key && day.sessions.indexOf(r.session) >= 0);
+}
+// 같은 상담을 다른 빈 시간으로 옮김 (가능하면 같은 전문가 유지)
+function consultMove_(r, slot, now, by) {
+  if (r.slot === slot) return { ok: false, error: 'same' };
+  const day = consultDays_().find(d => d.id === r.day);
+  const bad = consultCheckSlot_(day, slot, now);
+  if (bad) return { ok: false, error: bad };
+  const all = consultAll_().filter(x => x.id !== r.id);
+  const busy = all.filter(x => cHolds(x) && x.day === r.day && x.slot === slot).map(x => x.expert);
+  let ex = consultExperts_().find(e => e.no === r.expert && busy.indexOf(e.no) < 0);
+  if (!ex) ex = consultPickExpert_(r.day, slot, all).expert;
+  if (!ex) return { ok: false, error: 'full' };
+  r.history = (r.history || []).concat([{ from: r.slot, fromExpert: r.expertName, to: slot, toExpert: ex.name, at: cNowText(now), by }]);
+  r.slot = slot; r.expert = ex.no; r.expertName = ex.name;
+  upsert('consults', r, false);
+  CacheService.getScriptCache().remove('c_board');
+  return { ok: true, booking: r };
+}
+// 신청자 본인: 상담 당일, 설명회에 참석(접수)한 뒤에만
+function consultMoveSelf_(b, now) {
+  const who = consultPerson_(b);
+  if (who.error) return { ok: false, error: who.error };
+  const r = consultAll_().find(x => x.id === b.id && x.personKey === who.key && cActive(x));
+  if (!r) return { ok: false, error: 'notFound' };
+  const d = consultDays_().find(x => x.id === r.day);
+  if (!d || cDateKey(d.date) !== Utilities.formatDate(new Date(now), CONSULT_TZ, 'yyyy-MM-dd')) return { ok: false, error: 'notToday' };
+  if (!consultAttended_(who.key, d)) return { ok: false, error: 'notAttended' };
+  const res = consultMove_(r, String(b.slot), now, '신청자');
+  return res.ok ? { ok: true, booking: consultPublic_(res.booking) } : res;
+}
+function consultStaffMove_(b, now) {
+  const a = consultAuth_(b);
+  if (!a || a.role !== 'admin') return { ok: false, error: 'auth' };
+  const r = consultAll_().find(x => x.id === b.id && cActive(x));
+  if (!r) return { ok: false, error: 'notFound' };
+  return consultMove_(r, String(b.slot), now, '관리자');
 }
 
 /* ---------- 전문가·관리자용 ---------- */

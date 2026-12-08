@@ -89,7 +89,7 @@ async function call(body) {
 const ERR = { nosync: '구글 시트 연동이 되어 있지 않습니다. [설정 → 구글 시트 연동]을 먼저 해 주세요.', network: '인터넷 연결을 확인해 주세요.',
   auth: '권한이 없습니다.', action: 'Apps Script가 예전 버전입니다. Consult.gs·Register.gs를 추가하고 새 버전으로 배포해 주세요.',
   notFound: '이미 처리되었거나 찾을 수 없는 항목입니다.', toFull: '대상 회차에 잔여석이 없습니다.', full: '그 시간은 이미 마감되었습니다.',
-  past: '이미 지난 시간입니다.', already: '이미 상담을 신청한 분입니다 (1인 1건).', input: '성명과 휴대폰번호를 확인해 주세요.' };
+  past: '이미 지난 시간입니다.', same: '지금과 같은 시간입니다.', already: '이미 상담을 신청한 분입니다 (1인 1건).', input: '성명과 휴대폰번호를 확인해 주세요.' };
 const errText = r => ERR[r.error] || r.error || '오류';
 function autoRefresh(fn) { clearInterval(X.timer); X.timer = setInterval(() => { if (!document.hidden && $('#xModal').classList.contains('hidden')) fn(); }, 15000); }
 
@@ -267,7 +267,7 @@ function renderConsult() {
           <td class="org">${esc(r.org)}</td><td class="rno">${esc(r.receiptNo || '')}</td><td class="nw">${at ? `<span class="pill ok">참석 ${esc((at.checkinAt || '').slice(11, 16))}</span>` : '<span class="muted">-</span>'}</td>
           <td class="nw">${r.companions ? r.companions + '명' : '-'}</td><td>${r.question ? '📝' : '<span style="color:var(--err)">미제출</span>'}</td>
           <td class="nw"><span class="pill ${sc}">${sl}</span></td><td class="nw" style="font-size:13px">${esc(r.createdAtText)}<br><span class="muted">${r.source === 'onsite' ? '현장' : '온라인'}</span></td>
-          <td style="font-size:13px">${r.status === 'done' ? `완료 ${esc(r.doneAtText)} · ${esc(r.doneBy)}` : r.status === 'canceled' ? `취소 ${esc(r.canceledAtText)} · ${esc({ self: '신청자', auto: '자동(설명회 취소)' }[r.cancelBy] || r.cancelBy)} · ${esc(r.cancelReason)}` : ''}</td>
+          <td style="font-size:13px">${(r.history || []).map(h => `시간 변경 ${esc(h.from)}→${esc(h.to)} (${esc((h.at || '').slice(11, 16))} · ${esc(h.by)})<br>`).join('')}${r.status === 'done' ? `완료 ${esc(r.doneAtText)} · ${esc(r.doneBy)}` : r.status === 'canceled' ? `취소 ${esc(r.canceledAtText)} · ${esc({ self: '신청자', auto: '자동(설명회 취소)' }[r.cancelBy] || r.cancelBy)} · ${esc(r.cancelReason)}` : ''}</td>
           <td><button type="button" class="small" data-cid="${esc(r.id)}">상세</button></td></tr>`; }).join('')
         || '<tr><td colspan="13" class="empty">상담 신청 내역이 없습니다.</td></tr>') + '</tbody></table></div>';
   } else if (X.ctab === 'live' || X.ctab === 'done') {
@@ -295,15 +295,21 @@ document.addEventListener('click', async e => {
     const body = `<dl class="x-kv"><dt>시간</dt><dd><b>${esc(r.slot)}</b> · ${esc(r.expertName)}</dd><dt>기관</dt><dd>${esc(r.org)}</dd><dt>휴대폰</dt><dd>${esc(phoneFmt(r.phone))}</dd>
       ${r.projectNo ? `<dt>과제번호</dt><dd>${esc(r.projectNo)}</dd>` : ''}${r.receiptNo ? `<dt>접수번호</dt><dd>${esc(r.receiptNo)}</dd>` : ''}
       <dt>동행 인원</dt><dd>${r.companions ? r.companions + '명' : '없음'}</dd><dt>신청 시각</dt><dd>${esc(r.createdAtText)} (${r.source === 'onsite' ? '현장' : '온라인'})</dd>
-      ${r.status === 'done' ? `<dt>상담 완료</dt><dd>${esc(r.doneAtText)} · ${esc(r.doneBy)}</dd>` : ''}</dl>
+      ${r.status === 'done' ? `<dt>상담 완료</dt><dd>${esc(r.doneAtText)} · ${esc(r.doneBy)}</dd>` : ''}
+      ${(r.history || []).length ? `<dt>시간 변경</dt><dd>${r.history.map(h => `${esc(h.from)} → ${esc(h.to)} (${esc((h.at || '').slice(11, 16))} · ${esc(h.by)})`).join('<br>')}</dd>` : ''}</dl>
       ${r.question ? `<div class="x-q">${esc(r.question)}</div>` : '<div class="msg warn">질문 미제출</div>'}
       ${r.status === 'active' ? `<label class="form-label" style="margin-top:12px">노쇼·취소 사유<select id="xmReason"><option>노쇼 (상담 미참석)</option><option>신청자 요청</option><option>일정 변경</option><option>기타</option></select></label>` : ''}`;
     const btns = [{ label: '닫기', value: false }];
-    if (r.status === 'active') { btns.push({ label: '노쇼·취소', cls: 'danger', value: 'cancel' }); btns.push({ label: '상담 완료', cls: 'primary', value: 'done' }); }
+    if (r.status === 'active') {
+      btns.push({ label: '노쇼·취소', cls: 'danger', value: 'cancel' });
+      if (!X.expert) btns.push({ label: '시간 변경', value: 'move' });
+      btns.push({ label: '상담 완료', cls: 'primary', value: 'done' });
+    }
     if (r.status === 'done') btns.push({ label: '완료 취소', value: 'undo' });
     const v = await modal(`${r.name}님 상담`, body, btns);
     if (!v) return;
     const reason = ($('#xmReason') || {}).value;
+    if (v === 'move') return moveConsult(r);
     if (v === 'cancel' && !confirm(`${r.name}님의 ${r.slot} 상담을 취소합니다. 취소한 시간은 바로 다른 신청자에게 열립니다.`)) return;
     const res = await call(v === 'cancel' ? { action: 'c_staff_cancel', id: r.id, reason } : { action: 'c_staff_done', id: r.id, undo: v === 'undo' });
     if (!res.ok) alert(errText(res));
@@ -313,6 +319,20 @@ document.addEventListener('click', async e => {
   if (n || e.target.closest('#cOnsite')) return onsite(n && n.dataset.cnew);
   if (e.target.closest('#cCsv')) return consultCsv();
 });
+async function moveConsult(r) {                      // 관리자: 남은 시간으로 상담 시간 변경
+  const d = X.cinfo.days.find(x => x.id === X.cday), ex = X.cexperts || [];
+  const hold = X.clist.filter(x => x.status !== 'canceled' && x.id !== r.id);
+  const open = X.cinfo.slots.filter(t => t !== r.slot && atDay(d.date, t) > cNow() && hold.filter(x => x.slot === t).length < ex.length);
+  if (!open.length) return alert('바꿀 수 있는 남은 시간이 없습니다.');
+  const v = await modal(`${r.name}님 상담 시간 변경`, `<p style="margin-top:0">지금 시간: <b>${esc(r.slot)}</b> · ${esc(r.expertName)}</p>
+    <label class="form-label">바꿀 시간<select id="mvSlot">${open.map(t => `<option value="${t}">${t} (잔여 ${ex.length - hold.filter(x => x.slot === t).length})</option>`).join('')}</select></label>
+    <p class="muted" style="font-size:13px">가능하면 같은 전문가로, 그 전문가가 비어 있지 않으면 다른 전문가로 자동 배정됩니다.</p>`,
+    [{ label: '닫기', value: false }, { label: '변경', cls: 'primary', value: () => $('#mvSlot').value }]);
+  if (!v) return;
+  const res = await call({ action: 'c_staff_move', id: r.id, slot: v() });
+  if (!res.ok) alert(errText(res)); else alert(`${res.booking.slot} · ${res.booking.expertName}(으)로 변경했습니다.`);
+  loadConsult();
+}
 async function onsite(slot) {
   const d = X.cinfo.days.find(x => x.id === X.cday), ex = X.cexperts || [];
   const hold = X.clist.filter(r => r.status !== 'canceled');
