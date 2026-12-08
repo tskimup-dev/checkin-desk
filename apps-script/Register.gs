@@ -17,7 +17,7 @@
  *  - 설명회 신청을 취소하면 1:1 상담 신청도 즉시 취소
  */
 const REG = {
-  cancelDaysBefore: 5,                 // 행사일 N일 전 23:59까지 본인 취소 가능
+  cancelDaysBefore: 1,                 // 행사 전날 23:59까지 본인 취소 가능 (D-5부터는 조회·취소만: Consult.gs WEB_LOCK_DAYS_BEFORE)
   waitCapDefault: 20,                  // 회차관리에 '대기정원' 열이 없을 때
   receiptPrefix: 'Tsrnd_',
   tabs: { sessions: '회차관리', apps: '신청자', waits: '대기자', projects: '과제목록', projOrgs: '과제기관목록', log: '관리이력' },
@@ -120,9 +120,11 @@ function regState_(now) {
     const applied = A.rows.filter(r => regTxt(r['회차ID']).toUpperCase() === s.id && regStatus(r['상태']) === 'CONFIRMED').length;
     const waiting = W.rows.filter(r => regTxt(r['회차ID']).toUpperCase() === s.id && regStatus(r['상태']) === 'WAITING').length;
     const left = Math.max(0, s.cap - applied);
+    const lockAt = s.at ? cLockAt_(s.at) : 0;
     const phase = s.status !== 'OPEN' ? 'closed' : (s.openAt && now < s.openAt) ? 'before' : (s.closeAt && now > s.closeAt) ? 'closed'
+      : (lockAt && now >= lockAt) ? 'locked'
       : (left > 0 && waiting === 0) ? 'open' : waiting < s.waitCap ? 'wait' : 'full';   // 대기자가 있으면 빈자리는 대기자 우선
-    return Object.assign({}, s, { applied, waiting, left, phase });
+    return Object.assign({}, s, { applied, waiting, left, phase, lockAt });
   });
   return { A, W, sessions };
 }
@@ -133,9 +135,9 @@ function regBoard_() {
   if (hit) return JSON.parse(hit);
   const now = Date.now();
   const st = regState_(now);
-  const o = { ok: true, now, cancelDaysBefore: REG.cancelDaysBefore,
+  const o = { ok: true, now, cancelDaysBefore: REG.cancelDaysBefore, lockDaysBefore: WEB_LOCK_DAYS_BEFORE,
     sessions: st.sessions.map(s => ({ id: s.id, name: s.name, at: s.at, place: s.place, cap: s.cap, applied: s.applied, left: s.left,
-      waitCap: s.waitCap, waiting: s.waiting, openAt: s.openAt, closeAt: s.closeAt, phase: s.phase })) };
+      waitCap: s.waitCap, waiting: s.waiting, openAt: s.openAt, closeAt: s.closeAt, lockAt: s.lockAt, phase: s.phase })) };
   cache.put('r_board', JSON.stringify(o), 3);
   return o;
 }
@@ -174,6 +176,7 @@ function regApply_(b, now) {
   if (!s) return { ok: false, error: 'session' };
   if (s.phase === 'before') return { ok: false, error: 'notOpen', openAt: s.openAt, now };
   if (s.phase === 'closed') return { ok: false, error: 'closed' };
+  if (s.phase === 'locked') return { ok: false, error: 'locked' };
 
   // 1인 1회차: 같은 휴대폰번호로 신청(확정) 또는 대기 중인 건이 있으면 불가
   const dupA = st.A.rows.find(r => regPhone(r['휴대폰번호']) === phone && regStatus(r['상태']) === 'CONFIRMED');
@@ -222,10 +225,7 @@ function regMine_(st, name, phone) {
   list.forEach(x => { const s = S(x.session); x.sessionName = s.name || x.session; x.sessionAt = s.at || 0; x.place = s.place || ''; });
   return list;
 }
-const regCancelDeadline = at => {                     // 행사일 N일 전 23:59:59 (서울)
-  const d = Utilities.formatDate(new Date(at), CONSULT_TZ, 'yyyy-MM-dd');
-  return cAt(d, '00:00') - (REG.cancelDaysBefore - 1) * 86400000 - 1;
-};
+const regCancelDeadline = at => cDayStart_(at) - (REG.cancelDaysBefore - 1) * 86400000 - 1;   // 행사 전날 23:59:59 (서울)
 
 function regMy_(b, now) {
   const name = cNormName(b.name), phone = cNormPhone(b.phone);

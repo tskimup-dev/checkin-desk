@@ -48,6 +48,11 @@ function consultPost_(b) {
       case 'c_staff_book':   return consultStaffBook_(b, now);
       case 'c_staff_done':   return consultStaffDone_(b, now);
       case 'c_staff_move':   return consultStaffMove_(b, now);
+      case 'c_staff_noshow': return consultStaffNoshow_(b, now);
+      case 'c_staff_note':   return consultStaffNote_(b, now);
+      case 'c_staff_image':  return consultStaffImage_(b);
+      case 'c_image_put':    return consultImagePut_(b);
+      case 'c_image_del':    return consultImageDel_(b);
       default: return { ok: false, error: 'action' };
     }
   } catch (err) {
@@ -197,7 +202,7 @@ function consultBoard_(dayId) {
     base = { days: consultDays_(), cap: experts.length, slots: CONSULT_SLOTS, taken };
     cache.put('c_board', JSON.stringify(base), 3);   // 많은 사람이 동시에 새로고침해도 3초에 한 번만 시트를 읽음
   }
-  return { ok: true, now: Date.now(), days: base.days, cap: base.cap, slots: base.slots,
+  return { ok: true, now: Date.now(), days: base.days.map(d => Object.assign({}, d, { lockAt: cLockAt_(d.date), webEnd: cWebEnd_(d.date) })), cap: base.cap, slots: base.slots,
            taken: dayId ? { [dayId]: base.taken[dayId] || {} } : base.taken };
 }
 
@@ -210,12 +215,13 @@ function consultMe_(b) {
     .sort((a, c) => (c.canceledAt || 0) - (a.canceledAt || 0))[0] || null;
   const today = Utilities.formatDate(new Date(), CONSULT_TZ, 'yyyy-MM-dd');
   const d = booking && consultDays_().find(x => x.id === booking.day);
-  const canMove = !!(booking && booking.status === 'active' && d && cDateKey(d.date) === today && consultAttended_(who.key, d));
-  return { ok: true, now: Date.now(), name: who.person.name, org: who.person.org, days: who.days, canMove,
+  const canMove = false;
+  const dd = d ? { lockAt: cLockAt_(d.date), webEnd: cWebEnd_(d.date) } : null;
+  return { ok: true, now: Date.now(), name: who.person.name, org: who.person.org, days: who.days, canMove, dayRule: dd,
            booking: booking && consultPublic_(booking), lastCanceled: lastCanceled && consultPublic_(lastCanceled) };
 }
 
-const consultPublic_ = r => ({ id: r.id, day: r.day, slot: r.slot, companions: r.companions, question: r.question || '',
+const consultPublic_ = r => ({ id: r.id, day: r.day, slot: r.slot, companions: r.companions, question: r.question || '', hasImage: !!r.hasImage,
   status: r.status, createdAtText: r.createdAtText, cancelReason: r.cancelReason || '' });
 
 function consultPickExpert_(dayId, slot, all) {
@@ -230,6 +236,15 @@ function consultPickExpert_(dayId, slot, all) {
   return { expert: free[0] || null, cap: experts.length };
 }
 
+/* ---------- 신청자 페이지 이용 기간 ----------
+   · 행사 D-6일까지: 신청 · 변경 · 취소 · 조회
+   · D-5일 0시 ~ 전날 23:59: 조회 · 취소만 (새 설명회 신청 / 새 상담 신청 / 시간 변경 불가)
+   · 행사 당일: 조회만. 당일 상담 신청 · 시간 변경 · 취소는 접수데스크에서 관리자 확인 후 처리 */
+const WEB_LOCK_DAYS_BEFORE = 5;
+const cDayStart_ = date => cAt(typeof date === 'number' ? Utilities.formatDate(new Date(date), CONSULT_TZ, 'yyyy-MM-dd') : date, '00:00');
+const cLockAt_ = date => cDayStart_(date) - WEB_LOCK_DAYS_BEFORE * 86400000;      // 이때부터 조회·취소만
+const cWebEnd_ = date => cDayStart_(date) - 1;                                     // 전날 23:59:59 까지 취소 가능
+function cDayOf_(r) { const d = consultDays_().find(x => x.id === r.day); return d ? d.date : null; }
 function consultCheckSlot_(day, slot, now) {
   if (!day) return 'day';
   if (CONSULT_SLOTS.indexOf(slot) < 0) return 'slot';
@@ -261,6 +276,7 @@ function consultBook_(b, now) {
   const day = days.find(d => d.id === b.day);
   if (!day || who.days.indexOf(day.id) < 0) return { ok: false, error: 'notEligibleDay' };
   if (day.openAt && now < day.openAt) return { ok: false, error: 'notOpen', openAt: day.openAt, now };
+  if (now >= cLockAt_(day.date)) return { ok: false, error: now > cWebEnd_(day.date) ? 'desk' : 'locked' };
   const bad = consultCheckSlot_(day, b.slot, now);
   if (bad) return { ok: false, error: bad };
   const all = consultAll_();
@@ -276,6 +292,7 @@ function consultQuestion_(b) {
   if (who.error) return { ok: false, error: who.error };
   const r = consultAll_().find(x => x.id === b.id && x.personKey === who.key && cActive(x));
   if (!r) return { ok: false, error: 'notFound' };
+  const qd = cDayOf_(r); if (qd && Date.now() > cWebEnd_(qd)) return { ok: false, error: 'desk' };
   r.question = String(b.question || '').slice(0, 2000);
   r.questionAt = cNowText(Date.now());
   if (b.companions !== undefined) r.companions = Math.max(0, Math.min(20, parseInt(b.companions, 10) || 0));
@@ -288,6 +305,7 @@ function consultCancel_(b, now) {
   if (who.error) return { ok: false, error: who.error };
   const r = consultAll_().find(x => x.id === b.id && x.personKey === who.key && cActive(x));
   if (!r) return { ok: false, error: 'notFound' };
+  const cd = cDayOf_(r); if (cd && now > cWebEnd_(cd)) return { ok: false, error: 'desk' };      // 당일 취소는 접수데스크에서
   r.status = 'canceled'; r.canceledAt = now; r.canceledAtText = cNowText(now);
   r.cancelBy = 'self'; r.cancelReason = '신청자 취소';
   upsert('consults', r, false);
@@ -318,17 +336,9 @@ function consultMove_(r, slot, now, by) {
   CacheService.getScriptCache().remove('c_board');
   return { ok: true, booking: r };
 }
-// 신청자 본인: 상담 당일, 설명회에 참석(접수)한 뒤에만
+// 신청자 본인 시간 변경: 사용 안 함 (D-5부터 신청자는 조회·취소만)
 function consultMoveSelf_(b, now) {
-  const who = consultPerson_(b);
-  if (who.error) return { ok: false, error: who.error };
-  const r = consultAll_().find(x => x.id === b.id && x.personKey === who.key && cActive(x));
-  if (!r) return { ok: false, error: 'notFound' };
-  const d = consultDays_().find(x => x.id === r.day);
-  if (!d || cDateKey(d.date) !== Utilities.formatDate(new Date(now), CONSULT_TZ, 'yyyy-MM-dd')) return { ok: false, error: 'notToday' };
-  if (!consultAttended_(who.key, d)) return { ok: false, error: 'notAttended' };
-  const res = consultMove_(r, String(b.slot), now, '신청자');
-  return res.ok ? { ok: true, booking: consultPublic_(res.booking) } : res;
+  return { ok: false, error: 'desk' };                 // 당일 시간 변경은 접수데스크에서 관리자 확인 후 처리
 }
 function consultStaffMove_(b, now) {
   const a = consultAuth_(b);
@@ -336,6 +346,91 @@ function consultStaffMove_(b, now) {
   const r = consultAll_().find(x => x.id === b.id && cActive(x));
   if (!r) return { ok: false, error: 'notFound' };
   return consultMove_(r, String(b.slot), now, '관리자');
+}
+
+/* ---------- 첨부 이미지 (신청자 1장) ---------- */
+// '상담첨부' 탭에 base64를 4만 자씩 나눠 저장 (한 칸 5만 자 제한). 이미지는 브라우저에서 줄여서 보냄
+const C_IMG_TAB = '상담첨부', C_IMG_MAX = 1400000;   // base64 약 1MB까지
+function cImgSheet_() {
+  const ss = SpreadsheetApp.openById(SHEET_ID);
+  let sh = ss.getSheetByName(C_IMG_TAB);
+  if (!sh) { sh = ss.insertSheet(C_IMG_TAB); sh.getRange(1, 1, 1, 3).setValues([['id', '순서', 'data']]).setFontWeight('bold'); sh.setFrozenRows(1); }
+  return sh;
+}
+function cImgRows_(sh, id) {
+  const last = sh.getLastRow(); if (last < 2) return [];
+  const ids = sh.getRange(2, 1, last - 1, 1).getValues();
+  const out = []; ids.forEach((v, i) => { if (String(v[0]) === id) out.push(i + 2); });
+  return out;
+}
+function cImgDelete_(id) { const sh = cImgSheet_(); cImgRows_(sh, id).reverse().forEach(r => sh.deleteRow(r)); }
+function consultImagePut_(b) {
+  const who = consultPerson_(b);
+  if (who.error) return { ok: false, error: who.error };
+  const r = consultAll_().find(x => x.id === b.id && x.personKey === who.key && cActive(x));
+  if (!r) return { ok: false, error: 'notFound' };
+  { const dd = cDayOf_(r); if (dd && Date.now() > cWebEnd_(dd)) return { ok: false, error: 'desk' }; }
+  const m = String(b.data || '').match(/^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/=]+)$/);
+  if (!m) return { ok: false, error: 'image' };
+  if (m[0].length > C_IMG_MAX) return { ok: false, error: 'imageSize' };
+  cImgDelete_(r.id);
+  const sh = cImgSheet_(), parts = [];
+  for (let i = 0; i < m[0].length; i += 40000) parts.push([r.id, parts.length, m[0].slice(i, i + 40000)]);
+  sh.getRange(sh.getLastRow() + 1, 1, parts.length, 3).setNumberFormat('@').setValues(parts);
+  r.hasImage = true; r.imageAt = cNowText(Date.now());
+  upsert('consults', r, false);
+  return { ok: true, booking: consultPublic_(r) };
+}
+function consultImageDel_(b) {
+  const who = consultPerson_(b);
+  if (who.error) return { ok: false, error: who.error };
+  const r = consultAll_().find(x => x.id === b.id && x.personKey === who.key && cActive(x));
+  if (!r) return { ok: false, error: 'notFound' };
+  { const dd = cDayOf_(r); if (dd && Date.now() > cWebEnd_(dd)) return { ok: false, error: 'desk' }; }
+  cImgDelete_(r.id); r.hasImage = false; r.imageAt = '';
+  upsert('consults', r, false);
+  return { ok: true, booking: consultPublic_(r) };
+}
+function consultStaffImage_(b) {
+  const a = consultAuth_(b);
+  if (!a) return { ok: false, error: 'auth' };
+  const r = consultAll_().find(x => x.id === b.id);
+  if (!r) return { ok: false, error: 'notFound' };
+  if (a.role === 'expert' && r.expert !== a.expert.no) return { ok: false, error: 'auth' };
+  const sh = cImgSheet_(), rows = cImgRows_(sh, r.id);
+  if (!rows.length) return { ok: false, error: 'noImage' };
+  const v = rows.map(n => sh.getRange(n, 2, 1, 2).getValues()[0]).sort((x, y) => x[0] - y[0]).map(x => x[1]).join('');
+  return { ok: true, data: v };
+}
+
+/* ---------- 불참 · 상담 내용 (전문가는 자기 상담만) ---------- */
+function consultStaffNoshow_(b, now) {
+  const a = consultAuth_(b);
+  if (!a) return { ok: false, error: 'auth' };
+  const r = consultAll_().find(x => x.id === b.id);
+  if (!r || (b.undo ? r.status !== 'noshow' : r.status !== 'active')) return { ok: false, error: 'notFound' };
+  if (a.role === 'expert' && r.expert !== a.expert.no) return { ok: false, error: 'auth' };
+  if (b.undo) {                                // 불참 취소: 그 사이 자리가 차지 않았을 때만 되돌림
+    const all = consultAll_();
+    if (all.some(x => x.id !== r.id && cHolds(x) && x.day === r.day && x.slot === r.slot && x.expert === r.expert)) return { ok: false, error: 'taken' };
+    if (all.some(x => x.id !== r.id && cHolds(x) && x.personKey === r.personKey)) return { ok: false, error: 'already' };
+    r.status = 'active'; r.noshowAt = ''; r.noshowAtText = ''; r.noshowBy = '';
+  } else {
+    r.status = 'noshow'; r.noshowAt = now; r.noshowAtText = cNowText(now); r.noshowBy = a.role === 'admin' ? '관리자' : '전문가 ' + a.expert.name;
+  }
+  upsert('consults', r, false);
+  CacheService.getScriptCache().remove('c_board');
+  return { ok: true, booking: r };
+}
+function consultStaffNote_(b, now) {
+  const a = consultAuth_(b);
+  if (!a) return { ok: false, error: 'auth' };
+  const r = consultAll_().find(x => x.id === b.id);
+  if (!r) return { ok: false, error: 'notFound' };
+  if (a.role === 'expert' && r.expert !== a.expert.no) return { ok: false, error: 'auth' };
+  r.note = String(b.note || '').slice(0, 8000); r.noteAt = cNowText(now); r.noteBy = a.role === 'admin' ? '관리자' : '전문가 ' + a.expert.name;
+  upsert('consults', r, false);
+  return { ok: true, booking: r };
 }
 
 /* ---------- 전문가·관리자용 ---------- */
@@ -389,7 +484,8 @@ function consultStaffDone_(b, now) {
   if (b.undo) { r.status = 'active'; r.doneAt = ''; r.doneAtText = ''; r.doneBy = ''; }
   else { r.status = 'done'; r.doneAt = now; r.doneAtText = cNowText(now); r.doneBy = a.role === 'admin' ? '관리자' : '전문가 ' + a.expert.name; }
   upsert('consults', r, false);
-  return { ok: true };
+  CacheService.getScriptCache().remove('c_board');
+  return { ok: true, booking: r };
 }
 
 // 설명회 당일 현장 상담 접수 (관리자): 남은 자리만, 명단 확인 없이 받을 수 있음

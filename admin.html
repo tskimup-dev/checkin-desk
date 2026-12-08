@@ -51,6 +51,7 @@
   .stats b{color:var(--text);font-size:16px}
   .ico{width:18px;height:18px;flex:none}
   nav{display:flex;gap:2px;margin-left:auto}
+  @media (min-width:901px) and (max-width:1680px){ header.top{gap:8px;padding-left:14px;padding-right:14px} nav button{padding:8px 8px;font-size:14px;gap:4px} .stats small{display:none} #hdrSub{display:none} .side-brand{max-width:220px} }
   nav button{display:flex;align-items:center;gap:6px;border:0;background:transparent;border-radius:8px;padding:8px 12px;font-size:15px;color:#3b4552;white-space:nowrap}
   nav button:hover{background:#eef0f3}
   nav button.active{background:var(--primary-bg);color:var(--primary);font-weight:600}
@@ -1220,7 +1221,7 @@ function consultBookingOf(a) {
 function consultHoldOf(a) {                         // 참석자 명단 표시용: 신청 중이거나 완료된 상담
   if (!state.consults) return null;
   const k = cPKey(a.name, a.phone);
-  return [...state.consults.values()].find(c => (c.status === 'active' || c.status === 'done') &&
+  return [...state.consults.values()].find(c => (c.status === 'active' || c.status === 'done' || c.status === 'noshow') &&
     ((a.receiptNo && c.receiptNo === a.receiptNo) || c.personKey === k)) || null;
 }
 function consultWhen(c) {
@@ -1271,6 +1272,8 @@ async function consultSlotPicker(sess, opts) {
     $('#coNo').onclick = () => close(null);
     $('#coSlots').onclick = async e => {
       const x = e.target.closest('[data-co]'); if (!x) return;
+      // 당일 상담 신청·변경은 관리자 확인(비밀번호) 후 진행
+      if (!await askPin(`${opts.pinWhat || '상담'} ${x.dataset.co} — 관리자 확인이 필요합니다.`, true)) return;
       $('#coSlots').querySelectorAll('button').forEach(z => z.disabled = true);
       let r;
       try { r = await opts.act(bd.day, x.dataset.co); } catch (err) { r = { ok: false, error: err.message }; }
@@ -1286,7 +1289,7 @@ async function consultSlotPicker(sess, opts) {
 }
 // 현장 상담 신청 제안 (선택)
 function consultOffer(a) {
-  return consultSlotPicker(today(), { quietIfNone: true, title: '[선택사항] 1:1 맞춤 상담', noLabel: '상담 신청 안 함',
+  return consultSlotPicker(today(), { quietIfNone: true, title: '[선택사항] 1:1 맞춤 상담', noLabel: '상담 신청 안 함', pinWhat: `${a.name}님 현장 상담 신청`,
     html: `<b>${esc(a.name)}님</b>, 회계법인 연구비 전문가와 <b>30분 1:1 상담</b>을 원하시면<br>아래 <b>남은 시간</b>을 눌러 바로 신청하세요.`,
     act: (day, slot) => api({ action: 'c_staff_book', day: day.id, slot, name: a.name, phone: a.phone, org: a.org, projectNo: a.projectNo || '', companions: 0 }) });
 }
@@ -1294,7 +1297,7 @@ function consultOffer(a) {
 function consultMoveAt(c) {
   const sess = ((state.consultDays || []).find(d => d.id === c.day) || {}).sessions;
   return consultSlotPicker((sess && sess.includes(today())) ? today() : (sess || [today()])[0], { except: c.slot, title: '상담 시간 변경',
-    noLabel: '변경하지 않음', html: `지금 상담 시간은 <b>${esc(c.slot)}</b>입니다.<br>바꿀 <b>남은 시간</b>을 눌러 주세요.`,
+    noLabel: '변경하지 않음', pinWhat: `${c.name}님 상담 시간 변경 ${c.slot} →`, html: `지금 상담 시간은 <b>${esc(c.slot)}</b>입니다.<br>바꿀 <b>남은 시간</b>을 눌러 주세요.`,
     act: (day, slot) => api({ action: 'c_staff_move', id: c.id, slot }) });
 }
 async function consultBookingNotice(c) {
@@ -1519,7 +1522,7 @@ function renderList() {
     const px = r.rec && r.rec.proxyName ? `<span class="pill warn">대리 참석</span> <span class="muted" style="font-size:12px">${esc(r.rec.proxyName)} · ${esc(maskPhone(r.rec.proxyPhone))}</span> ` : '';
     const ml = r.rec && r.rec.mailWant ? `<span class="pill ok">참석 확인증 이메일 신청</span> <span style="font-size:12px">${esc(r.rec.mailWant)}</span> ` : '';
     const cs = consultHoldOf(r.a);
-    const cn = cs ? `<span class="pill ${cs.status === 'done' ? 'ok' : 'warn'}" style="white-space:nowrap">상담 ${esc(cs.slot)}${cs.status === 'done' ? ' 완료' : ''}</span> ` : '';
+    const cn = cs ? `<span class="pill ${cs.status === 'done' ? 'ok' : cs.status === 'noshow' ? 'err' : 'warn'}" style="white-space:nowrap">상담 ${esc(cs.slot)}${cs.status === 'done' ? ' 완료' : cs.status === 'noshow' ? ' 불참' : ''}</span> ` : '';
     const note = cn + ml + px + (c === 'over' ? `<span class="muted" style="font-size:13px">${esc(sourceLabel(r))}</span>` : !r.walkin || c === 'walkin' ? ''
       : `<span class="pill warn">타 회차 승인</span> <span class="muted" style="font-size:12px">${esc(sessLabel(r.a.session))}</span>`);
     let action = '';
