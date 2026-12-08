@@ -338,6 +338,7 @@
   <div class="btns"><button type="button" id="aNo" class="hidden">아니요</button><button type="button" class="primary" id="aYes">확인</button></div>
 </div></div>
 
+<script src="config.js"></script>
 <script>
 /* ===== 행사 정보 (여기만 고치면 화면 문구가 바뀝니다) ===== */
 const EVENT = {
@@ -356,8 +357,6 @@ const AGENCIES = ['한국산업기술기획평가원(KEIT)', '한국산업기술
 const AGENCY_HINT = [[/산기평|KEIT\b/i, 0], [/KIAT/i, 1], [/에기평|KETEP/i, 2], [/보산진|KHIDI/i, 3], [/기정원|TIPA/i, 4], [/KEITI|환경/i, 5],
   [/농기평|IPET/i, 6], [/KAIA|국토/i, 7], [/KIMST|해양/i, 8], [/IITP/i, 9], [/우주항공|KASA/i, 10], [/COMPA/i, 11], [/안전보건|KOSHA/i, 12]];
 
-const API = 'https://script.google.com/macros/s/AKfycbzaXaY_7UmpMUGZRErdCVHBIlXVhDyDBfTSquaVgKIgDznXWbjYdoKFOptMvTrMUJzkbQ/exec';
-const API_URL = (/^(localhost|127\.)/.test(location.hostname) && new URLSearchParams(location.search).get('api')) || API;
 
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
@@ -365,17 +364,9 @@ const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const digits = s => String(s || '').replace(/\D/g, '');
 const S = { tab: 'apply', reg: null, sel: null, proj: null, who: null, my: null, cme: null, cboard: null, cday: null, offset: 0, slot: null, comp: 0, busy: false };
 
-async function post(body) {
-  const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 25000);
-  try {
-    const r = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body), signal: ctl.signal });
-    return await r.json();
-  } catch (e) { return { ok: false, error: 'network' }; } finally { clearTimeout(t); }
-}
-async function get(q) {
-  try { const r = await (await fetch(API_URL + '?' + new URLSearchParams(q))).json(); if (r.now) S.offset = r.now - Date.now(); return r; }
-  catch (e) { return { ok: false, error: 'network' }; }
-}
+// 서버(수퍼베이스) 호출 — config.js 의 rpc()
+async function post(body) { return rpc(body, 25000); }
+async function get(q) { const r = await rpc(q, 15000); if (r.now) S.offset = r.now - Date.now(); return r; }
 const now = () => Date.now() + S.offset;
 const store = { get() { try { return JSON.parse(sessionStorage.getItem('who') || 'null'); } catch (e) { return null; } },
                 set(v) { try { v ? sessionStorage.setItem('who', JSON.stringify(v)) : sessionStorage.removeItem('who'); } catch (e) {} } };

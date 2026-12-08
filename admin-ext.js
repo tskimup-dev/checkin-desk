@@ -62,7 +62,7 @@ document.querySelector('main').insertAdjacentHTML('beforeend', `
     <div class="toolbar"><select id="cDaySel"></select>
       <div class="x-tabs" style="margin:0"><button type="button" data-ct="live" class="active">상담 신청 현황</button><button type="button" data-ct="all">상담 명단·이력</button><button type="button" data-ct="done">상담 완료 현황</button><button type="button" data-ct="canceled">취소·불참 내역</button></div>
       <span style="flex:1"></span><span class="muted" style="font-size:13px" id="cAt"></span><button type="button" id="cRefresh" class="small">새로고침</button>
-      <button type="button" id="cCsv" class="small x-admin">엑셀(CSV) 저장</button><button type="button" id="cOnsite" class="small primary x-admin">현장 상담 접수</button></div>
+      <button type="button" id="cCsv" class="small x-admin">엑셀(CSV) 저장</button><button type="button" id="cExperts" class="small x-admin">컨설턴트 관리</button><button type="button" id="cMyPin" class="small hidden">내 비밀번호 변경</button><button type="button" id="cOnsite" class="small primary x-admin">현장 상담 접수</button></div>
     <div id="cStats" class="x-stats"></div><div id="cBody"></div></div></section>`);
 document.body.insertAdjacentHTML('beforeend', `
   <div id="xModal" class="modal hidden x-modal"><div class="modal-card"><h2 id="xmTitle" style="margin-top:0"></h2><div id="xmBody"></div><div class="row" id="xmBtns"></div></div></div>`);
@@ -87,18 +87,13 @@ function modal(title, body, btns) {
 
 /* ---------- 서버 호출 ---------- */
 async function call(body) {
-  if (X.expert) {
-    try {
-      const r = await fetch(state.settings.syncUrl, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify({ ...body, expert: X.expert.no, pin: X.expert.pin }) });
-      return await r.json();
-    } catch (e) { return { ok: false, error: 'network' }; }
-  }
-  if (!state.settings.syncUrl || !state.settings.syncKey) return { ok: false, error: 'nosync' };
+  if (X.expert) return rpc({ ...body, expert: X.expert.no, pin: X.expert.pin }, 20000);    // 연구비 컨설턴트: 번호 + 개인 비밀번호
+  if (!syncOn()) return { ok: false, error: 'nosync' };
   try { return await api(body); } catch (e) { return { ok: false, error: e.message || 'network' }; }
 }
-const ERR = { nosync: '구글 시트 연동이 되어 있지 않습니다. [설정 → 구글 시트 연동]을 먼저 해 주세요.', network: '인터넷 연결을 확인해 주세요.',
-  auth: '권한이 없습니다.', action: 'Apps Script가 예전 버전입니다. Consult.gs·Register.gs를 추가하고 새 버전으로 배포해 주세요.',
+const ERR = { nosync: '서버 연동이 되어 있지 않습니다. [설정 → 서버 연동]에서 관리자 비밀키를 먼저 넣어 주세요.', network: '인터넷 연결을 확인해 주세요.',
+  config: 'config.js에 수퍼베이스 주소와 키가 아직 없습니다.', pin: '비밀번호는 숫자 4~12자리로 정해 주세요.',
+  auth: '권한이 없습니다.', action: '서버 함수가 예전 버전입니다. supabase/schema.sql을 수퍼베이스 SQL Editor에서 다시 실행해 주세요.',
   notFound: '이미 처리되었거나 찾을 수 없는 항목입니다.', toFull: '대상 회차에 잔여석이 없습니다.', full: '그 시간은 이미 마감되었습니다.',
   past: '이미 지난 시간입니다.', same: '지금과 같은 시간입니다.', already: '이미 상담을 신청한 분입니다 (1인 1건).', input: '성명과 휴대폰번호를 확인해 주세요.' };
 const errText = r => ERR[r.error] || r.error || '오류';
@@ -148,7 +143,7 @@ function renderReg() {
           <div class="mt" style="margin-top:8px">접수 ${esc(dt(s.openAt))} ~ ${esc(dt(s.closeAt))}</div>
           <div style="margin-top:10px"><button type="button" class="small" data-goto-sess="${esc(s.id)}">신청자 보기</button></div></div>`;
       }).join('')}</div>
-      <p class="muted" style="font-size:13px;margin-top:12px">정원·접수 기간·운영 상태는 구글 시트 <b>회차관리</b> 탭에서 바꿀 수 있습니다. (대기 정원은 '대기정원' 열, 없으면 20명)</p>`;
+      <p class="muted" style="font-size:13px;margin-top:12px">정원·접수 기간·운영 상태는 수퍼베이스 <b>Table Editor → app → sessions</b>에서 바꿀 수 있습니다. (대기 정원은 wait_cap, 기본 20명)</p>`;
     return;
   }
   // 신청자 현황
@@ -288,6 +283,7 @@ function renderConsult() {
   const admin = !X.expert;
   document.querySelectorAll('.x-admin').forEach(b => b.classList.toggle('hidden', !admin || (b.id === 'cOnsite' && false)));
   $('#cCsv').classList.remove('hidden');                    // 연구비 컨설턴트도 자기 상담을 엑셀로 저장
+  $('#cMyPin').classList.toggle('hidden', admin);
   document.querySelectorAll('[data-ct]').forEach(b => b.classList.toggle('active', b.dataset.ct === X.ctab));
   $('#cWho').textContent = X.expert ? `· ${X.expert.name}` : '';
   const d = info.days.find(x => x.id === X.cday);
@@ -421,6 +417,8 @@ document.addEventListener('click', async e => {
   const n = e.target.closest('[data-cnew]');
   if (n || e.target.closest('#cOnsite')) return onsite(n && n.dataset.cnew);
   if (e.target.closest('#cCsv')) return consultCsv();
+  if (e.target.closest('#cExperts')) return manageExperts();
+  if (e.target.closest('#cMyPin')) return changeMyPin();
 });
 async function moveConsult(r) {                      // 관리자: 남은 시간으로 상담 시간 변경
   const d = X.cinfo.days.find(x => x.id === X.cday), ex = X.cexperts || [];
@@ -464,6 +462,63 @@ async function consultCsv() {
     (CST[r.status] || [r.status])[0], r.createdAtText, r.source === 'onsite' ? '현장' : '온라인', r.doneAtText || '', r.noshowAtText || '', r.canceledAtText || '',
     ({ self: '신청자', auto: '자동' })[r.cancelBy] || r.cancelBy || '', r.cancelReason || '', (r.history || []).map(h => `${h.from}→${h.to}`).join(', ')]);
   download(`상담${X.expert ? '_' + X.expert.name : ''}_${d.name || ''}_${d.date || ''}.csv`, '﻿' + [head, ...rows].map(r => r.map(csvCell).join(',')).join('\r\n'), 'text/csv;charset=utf-8');
+}
+
+/* ---------- 연구비 컨설턴트 관리 (관리자) · 본인 비밀번호 변경 ---------- */
+async function manageExperts(msg) {
+  const r = await call({ action: 'c_admin_experts' });
+  if (!r.ok) return alert(errText(r));
+  const rows = r.experts.map(e => `<tr data-eno="${esc(e.no)}"><td class="nw"><b>${esc(e.no)}</b></td>
+    <td><input class="xe-name" value="${esc(e.name)}" style="min-width:140px"></td>
+    <td><input class="xe-pin" type="password" inputmode="numeric" autocomplete="new-password" placeholder="${e.hasPin ? '바꿀 때만 입력' : '비밀번호 정하기'}" style="min-width:130px"></td>
+    <td class="nw"><label style="display:flex;gap:6px;align-items:center;font-weight:400"><input type="checkbox" class="xe-use" ${e.use ? 'checked' : ''} style="width:auto">사용</label></td>
+    <td class="nw">${e.hasPin ? '<span class="pill ok">설정됨</span>' : '<span class="pill warn">미설정</span>'}${e.locked ? ' <span class="pill err">잠김(10분)</span>' : ''}</td></tr>`).join('');
+  const body = `${msg ? `<div class="msg ok">${esc(msg)}</div>` : ''}
+    <p class="muted" style="margin-top:0;font-size:14px">비밀번호는 <b>숫자 4~12자리</b>입니다. 저장된 비밀번호는 암호화되어 관리자도 볼 수 없으니, 정한 뒤 컨설턴트에게 직접 알려 주세요.
+    5번 틀리면 10분 동안 잠기며, 새 비밀번호를 정하면 바로 풀립니다. <b>사용</b>을 끄면 로그인과 상담 배정에서 빠집니다(시간대별 정원도 줄어듭니다).</p>
+    <div class="table-wrap" style="max-height:none"><table><thead><tr><th>번호</th><th>이름</th><th>새 비밀번호</th><th>사용</th><th>상태</th></tr></thead><tbody>${rows}</tbody></table></div>
+    <button type="button" class="small" id="xeAdd" style="margin-top:8px">+ 컨설턴트 추가</button>`;
+  setTimeout(() => { const b = $('#xeAdd'); if (b) b.onclick = () => {
+    const n = Math.max(0, ...r.experts.map(e => +e.no || 0)) + 1;
+    $('#xmBody tbody').insertAdjacentHTML('beforeend', `<tr data-eno="${n}" data-new="1"><td class="nw"><b>${n}</b></td><td><input class="xe-name" value="컨설턴트 ${n}" style="min-width:140px"></td>
+      <td><input class="xe-pin" type="password" inputmode="numeric" autocomplete="new-password" placeholder="비밀번호 정하기" style="min-width:130px"></td>
+      <td class="nw"><label style="display:flex;gap:6px;align-items:center;font-weight:400"><input type="checkbox" class="xe-use" checked style="width:auto">사용</label></td><td><span class="pill warn">새로 추가</span></td></tr>`); }; }, 0);
+  let edits = null;
+  const v = await modal('연구비 컨설턴트 관리', body, [{ label: '닫기', value: false }, { label: '저장', cls: 'primary', value: () => {
+    edits = [...document.querySelectorAll('#xmBody tr[data-eno]')].map(tr => ({ no: tr.dataset.eno, isNew: !!tr.dataset.new,
+      name: tr.querySelector('.xe-name').value.trim(), pin: tr.querySelector('.xe-pin').value.trim(), use: tr.querySelector('.xe-use').checked }));
+    return true; } }]);
+  if (typeof v === 'function') v();
+  if (!v || !edits) return;
+  const bad = edits.find(x => x.pin && !/^\d{4,12}$/.test(x.pin));
+  if (bad) { alert(`${bad.no}번: 비밀번호는 숫자 4~12자리로 정해 주세요.`); return manageExperts(); }
+  if (!await askPin('연구비 컨설턴트 정보를 바꾸려면 관리자 비밀번호를 입력하세요.', true)) return;
+  const old = new Map(r.experts.map(e => [e.no, e]));
+  let n = 0;
+  for (const x of edits) {
+    const o = old.get(x.no);
+    if (o && o.name === x.name && o.use === x.use && !x.pin) continue;
+    const res = await call({ action: 'c_admin_expert_save', no: x.no, name: x.name, use: x.use, pin: x.pin || undefined });
+    if (!res.ok) { alert(`${x.no}번 저장 실패: ${errText(res)}`); return manageExperts(); }
+    n++;
+  }
+  X.cinfo = null;
+  manageExperts(n ? `${n}명의 정보를 저장했습니다.` : '바뀐 내용이 없습니다.');
+  loadConsult && loadConsult();
+}
+async function changeMyPin() {
+  let vals = null;
+  const v = await modal('내 비밀번호 변경', `<label class="form-label">새 비밀번호 (숫자 4~12자리)<input id="xpNew" type="password" inputmode="numeric" autocomplete="new-password"></label>
+    <label class="form-label" style="margin-top:8px">한 번 더 입력<input id="xpNew2" type="password" inputmode="numeric" autocomplete="new-password"></label>`,
+    [{ label: '취소', value: false }, { label: '변경', cls: 'primary', value: () => { vals = [$('#xpNew').value.trim(), $('#xpNew2').value.trim()]; return true; } }]);
+  if (typeof v === 'function') v();
+  if (!v || !vals) return;
+  if (!/^\d{4,12}$/.test(vals[0])) return alert('비밀번호는 숫자 4~12자리로 정해 주세요.');
+  if (vals[0] !== vals[1]) return alert('두 번 입력한 비밀번호가 다릅니다.');
+  const r = await call({ action: 'c_staff_pin', newPin: vals[0] });
+  if (!r.ok) return alert(errText(r));
+  X.expert.pin = vals[0]; ss.set(X.expert);
+  alert('비밀번호를 바꿨습니다. 다음 로그인부터 새 비밀번호를 쓰세요.');
 }
 
 /* =====================================================================

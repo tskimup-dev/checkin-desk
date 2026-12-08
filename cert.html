@@ -46,12 +46,13 @@
     <a class="btn" id="filesBtn" target="_blank" rel="noopener">설명회 자료 다운로드</a>
   </div>
 </main>
+<script src="config.js"></script>
 <script>
-/* QR 안에 확인증 내용이 들어 있고, 서명·직인은 기록 번호와 기록별 열쇠로 데스크 시트(Apps Script)에서 불러옵니다. */
-const SURVEY_URL = 'https://docs.google.com/forms/d/e/1FAIpQLSdgElv5xupD6McmsHbCVGu5Qmn1u81wVzxgjryF2YlcQEeeRg/viewform';  // 비우면 안내 숨김
+/* QR 안에 확인증 내용이 들어 있고, 서명·직인은 기록 번호와 기록별 열쇠로 서버(수퍼베이스)에서 불러옵니다. */
+const SURVEY_URL = (window.APP_CONFIG || {}).surveyUrl || '';   // 만족도 조사 링크 (config.js, 비우면 안내 숨김)
 if (SURVEY_URL) document.getElementById('surveyBtn').href = SURVEY_URL;
 else document.getElementById('survey').remove();
-const FILES_URL = 'https://drive.google.com/drive/folders/1jbDeXL99D1Wpq-FiAb47JFeNAcXg9MVR';  // 설명회 자료 (비우면 숨김)
+const FILES_URL = (window.APP_CONFIG || {}).filesUrl || '';     // 설명회 자료 링크 (config.js, 비우면 숨김)
 if (FILES_URL) document.getElementById('filesBtn').href = FILES_URL;
 else document.getElementById('files').remove();
 const FONT = '"Pretendard","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif';
@@ -66,17 +67,11 @@ function loadImg(src) {
   return new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
 }
 
-// 데스크 시트에서 서명·직인 불러오기 (안 되면 서명 없이 표시)
+// 서버에서 서명·직인 불러오기 (안 되면 서명 없이 표시)
 async function fetchExtra(d) {
-  if (!d.k || !d.x || !d.s) return null;
-  try {
-    const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 10000);
-    const u = 'https://script.google.com/macros/s/' + encodeURIComponent(d.s) + '/exec?action=cert&id=' +
-              encodeURIComponent(d.k) + '&tk=' + encodeURIComponent(d.x);
-    const r = await (await fetch(u, { signal: ctl.signal })).json();
-    clearTimeout(t);
-    return r && r.ok ? r : null;
-  } catch (e) { return null; }
+  if (!d.k || !d.x || !window.rpc) return null;
+  const r = await rpc({ action: 'cert', id: d.k, tk: d.x }, 10000);
+  return r && r.ok ? r : null;
 }
 
 // 발급처 + (직인생략)을 테두리 안에 함께 가운데 정렬 (길면 글씨를 줄임)

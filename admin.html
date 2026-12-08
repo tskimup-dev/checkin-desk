@@ -411,11 +411,11 @@
   <!-- 6. 설정 -->
   <section id="view-setup" class="view hidden">
     <div class="card">
-      <h2>구글 시트 연동 (여러 기기 공유)</h2>
-      <p class="muted" style="margin:0">연동하면 명단은 시트에서 자동으로 받아오고, 설정과 참석 기록은 모든 기기가 구글 시트로 함께 씁니다.</p>
+      <h2>서버 연동 (수퍼베이스 · 여러 기기 공유)</h2>
+      <p class="muted" style="margin:0">연동하면 신청자 명단은 서버에서 자동으로 받아오고, 설정과 참석 기록은 모든 기기가 서버로 함께 씁니다.</p>
       <div class="grid" style="margin-top:12px">
-        <label>연동 주소 (Apps Script 웹 앱 URL)<input id="sSyncUrl" autocomplete="off" placeholder="https://script.google.com/macros/s/.../exec"></label>
-        <label>비밀키<input id="sSyncKey" type="password" autocomplete="off"></label>
+        <label>서버 주소 (config.js)<input id="sSyncUrl" readonly style="background:#f4f5f7"></label>
+        <label>관리자 비밀키<input id="sSyncKey" type="password" autocomplete="off" placeholder="수퍼베이스 SQL에서 정한 비밀키"></label>
       </div>
       <div class="actions">
         <button type="button" class="danger" id="btnSyncOff">연동 해제</button>
@@ -426,10 +426,23 @@
       <div id="syncQr" class="center"></div>
     </div>
 
-    <div class="card" id="importCard">
-      <h2>1. 신청자 명단 불러오기</h2>
+    <div class="card hidden" id="serverImportCard">
+      <h2>1. 예전 자료를 서버로 옮기기 (CSV)</h2>
       <p class="muted" style="margin:0">
-        구글 시트에서 <b>파일 → 다운로드 → CSV</b>로 받은 파일을 선택하거나, 시트에서 <b>머리글 포함</b> 범위를 복사해 아래에 붙여넣으세요.<br>
+        예전 구글 시트의 탭을 <b>CSV로 내려받아</b> 하나씩 올리면 서버에 저장됩니다. 머리글(첫 줄)을 보고 종류를 자동으로 알아냅니다.<br>
+        · <b>신청자</b> (접수번호·성명·휴대폰번호·상태…) · <b>대기자</b> (대기접수번호…) · <b>회차관리</b> (회차ID·정원…) · <b>과제목록</b> (과제번호·신청가능) · <b>과제기관목록</b> (과제번호·연구개발기관명)<br>
+        같은 접수번호·과제번호는 덮어씁니다. 회차·상담 일정은 수퍼베이스 <b>Table Editor</b>에서도 바로 고칠 수 있습니다.
+      </p>
+      <div class="row"><input type="file" id="srvCsvFile" accept=".csv,.tsv,.txt" style="max-width:360px"></div>
+      <textarea id="srvPasteBox" rows="5" placeholder="또는 여기에 붙여넣기 (머리글 포함)"></textarea>
+      <div class="actions"><button type="button" class="primary" id="btnSrvImport">서버로 올리기</button></div>
+      <div id="srvImportInfo"></div>
+    </div>
+
+    <div class="card" id="importCard">
+      <h2>1. 신청자 명단 불러오기 (서버 없이 이 기기에서만)</h2>
+      <p class="muted" style="margin:0">
+        명단 <b>CSV</b> 파일을 선택하거나, 엑셀에서 <b>머리글 포함</b> 범위를 복사해 아래에 붙여넣으세요.<br>
         필수 열: 접수번호, 성명, 상태(status) · 선택 열: 신청 회차, 과제번호, 연구개발기관명, 휴대폰번호<br>
         상태가 <b>CONFIRMED</b>인 신청자만 참석 확인할 수 있습니다. 회차는 접수번호의 <b>S001~S004</b>로 자동 구분합니다.
       </p>
@@ -471,10 +484,10 @@
 
     <div class="card">
       <h2>3. 데이터 정리</h2>
-      <p class="muted" style="margin:0">행사 후 참석자 명단을 저장한 뒤 기록을 지우세요. <b>구글 시트까지 전체 초기화</b>는 시트의 참석기록·승인·현장신청을 비우고, 연동된 모든 기기의 기록도 자동으로 비웁니다. 명단과 설정은 유지돼요.</p>
+      <p class="muted" style="margin:0">행사 후 참석자 명단을 저장한 뒤 기록을 지우세요. <b>서버까지 전체 초기화</b>는 서버의 참석기록·승인·현장신청을 비우고, 연동된 모든 기기의 기록도 자동으로 비웁니다. 신청자 명단·상담·설정은 유지돼요.</p>
       <div class="actions" style="justify-content:flex-start">
         <button type="button" class="danger" id="btnReset">이 기기 기록 초기화</button>
-        <button type="button" class="danger" id="btnResetSheet" style="background:var(--err-bg)">구글 시트까지 전체 초기화 (모든 기기)</button>
+        <button type="button" class="danger" id="btnResetSheet" style="background:var(--err-bg)">서버까지 전체 초기화 (모든 기기)</button>
       </div>
     </div>
   </section>
@@ -552,6 +565,7 @@
 </div>
 
 <script src="qr.js"></script>
+<script src="config.js"></script>
 <script>
 /* ===================== 회차 정의 (필요하면 여기만 수정) ===================== */
 const SESSIONS = [
@@ -601,7 +615,6 @@ const DB = {
 const DEFAULT_SETTINGS = {
   eventName: '2026년 태성회계법인 정산 설명회', issuer: '정산 설명회 접수 데스크', desk: '데스크 관리자',
   session: '', stamp: '', adminPin: '',
-  syncUrl: 'https://script.google.com/macros/s/AKfycbzaXaY_7UmpMUGZRErdCVHBIlXVhDyDBfTSquaVgKIgDznXWbjYdoKFOptMvTrMUJzkbQ/exec',   // 구글 시트 연동 주소 (비밀키는 기기마다 입력)
   sessionInfo: {
     S001: { date: '2026.12.01(화) 10:00', place: 'KTX 대전역 우암홀' },
     S002: { date: '2026.12.01(화) 14:00', place: 'KTX 대전역 우암홀' },
@@ -621,7 +634,8 @@ function applyDefaults(st) {
     if (st.issuer === '정산 설명회 접수데스크') st.issuer = '';
     st.defaultsV3 = true;
   }
-  ['eventName', 'issuer', 'desk', 'syncUrl'].forEach(k => { if (!st[k]) st[k] = DEFAULT_SETTINGS[k]; });
+  ['eventName', 'issuer', 'desk'].forEach(k => { if (!st[k]) st[k] = DEFAULT_SETTINGS[k]; });
+  delete st.syncUrl;                                  // 예전 구글 연동 주소 (사용 안 함)
   const info = st.sessionInfo || {};
   Object.keys(DEFAULT_SETTINGS.sessionInfo).forEach(c => {
     const d = DEFAULT_SETTINGS.sessionInfo[c], cur = info[c] || {};
@@ -635,8 +649,8 @@ const state = {
   attend: new Map(),      // id = 회차|접수번호
   approvals: new Map(),   // id = 회차|접수번호
   walkins: [],            // 현장 신청자
-  waitlist: [],           // 신청대기 신청자 — 신청 시트의 '대기자' 탭
-  outbox: [],             // 시트로 아직 못 보낸 작업
+  waitlist: [],           // 신청대기 신청자 — 서버의 대기자 명단
+  outbox: [],             // 서버로 아직 못 보낸 작업
   lastSync: 0, lastFull: 0, lastResetAt: 0, syncState: '', syncErr: '', syncBusy: false,
   settings: { ...DEFAULT_SETTINGS },
   current: null,          // { a, approved }
@@ -1175,7 +1189,7 @@ async function submitCheckin() {
     desk: state.settings.desk || '', sig: sigDataUrl(), tk: randTk(),
     ...(proxy || {}),
   };
-  if (syncOn()) {                                   // 시트에 먼저 기록 (다른 데스크와 중복 방지)
+  if (syncOn()) {                                   // 서버에 먼저 기록 (다른 데스크와 중복 방지)
     btn.textContent = '저장 중…';
     try {
       const r = await api({ action: 'checkin', rec, ts: Date.now() });
@@ -1210,7 +1224,7 @@ async function submitCheckin() {
   else if (isConsultAgency(a.specOrg)) await consultNotice();   // 농림식품기술기획평가원: 상담 안내 후 확인증
   showCert(rec);
 }
-// 1:1 맞춤 상담 신청 내역 (상담 신청 페이지에서 받은 것, 시트로 동기화)
+// 1:1 맞춤 상담 신청 내역 (상담 신청 페이지에서 받은 것, 서버에서 동기화)
 const cPKey = (n, p) => String(n || '').replace(/\s/g, '') + '|' + normPhone(p);
 function consultBookingOf(a) {
   if (!state.consults) return null;
@@ -1236,9 +1250,7 @@ function consultWhen(c) {
 async function consultBoardFor(sess) {
   if (!syncOn() || !navigator.onLine) return null;
   try {
-    const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 4000);
-    const b = await (await fetch(state.settings.syncUrl + '?action=c_board', { signal: ctl.signal })).json();
-    clearTimeout(tm);
+    const b = await rpc({ action: 'c_board' }, 6000);
     if (!b || !b.ok || !b.cap) return null;
     const day = (b.days || []).find(d => (d.sessions || []).includes(sess));
     if (!day) return null;
@@ -1441,7 +1453,7 @@ async function requestCertMail() {
   }
   state.attend.set(rec.id, rec);
   await DB.put('attend', rec).catch(() => {});
-  queue({ action: 'checkin', rec });                           // 같은 참석 기록을 갱신 (시트에도 반영)
+  queue({ action: 'checkin', rec });                           // 같은 참석 기록을 갱신 (서버에도 반영)
   renderCertMail(rec);
   if (!rec.mailWant) $('#certMailMsg').innerHTML = '<div class="msg warn">이메일 받기 신청을 취소했습니다.</div>';
 }
@@ -1451,13 +1463,12 @@ function randTk() {                                  // 휴대폰 확인증에�
   return Array.from(a, b => (b % 36).toString(36)).join('');
 }
 
-// 신청자 휴대폰용 확인증 링크 (확인증 내용 + 서명을 시트에서 불러올 번호·열쇠)
+// 신청자 휴대폰용 확인증 링크 (확인증 내용 + 서명을 서버에서 불러올 번호·열쇠)
 function certLink(rec) {
   const s = state.settings, info = sessionInfo(rec.session);
   const d = { n: certName(rec), o: rec.org, p: rec.projectNo, c: sessName(rec.session) || rec.session,
               t: String(rec.checkinAt || '').slice(0, 10), y: fmtKo(new Date(rec.checkinISO)), e: s.eventName, d: info.date, l: info.place, i: s.issuer };
-  const sid = (String(s.syncUrl || '').match(/\/macros\/s\/([\w-]+)\/exec/) || [])[1];
-  if (syncOn() && sid && rec.tk) { d.k = rec.id; d.x = rec.tk; d.s = sid; }
+  if (syncOn() && rec.tk) { d.k = rec.id; d.x = rec.tk; }   // 휴대폰 확인증이 서버에서 서명·직인을 불러올 번호·열쇠
   Object.keys(d).forEach(k => { if (!d[k]) delete d[k]; });
   const bytes = new TextEncoder().encode(JSON.stringify(d));
   const b64 = btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -1604,16 +1615,14 @@ async function deleteAttend(id) {
 }
 
 async function resetSheet() {
-  if (!syncOn()) return alert('구글 시트 연동이 되어 있을 때만 쓸 수 있습니다. 연동하지 않았다면 [이 기기 기록 초기화]를 쓰세요.');
-  if (!confirm('구글 시트의 참석기록·승인·현장신청을 모두 지우고, 연동된 모든 기기의 기록도 비웁니다.\n명단과 설정은 유지됩니다.\n\n먼저 참석자 명단을 저장하셨나요?')) return;
-  if (!await askPin('시트까지 전체 초기화를 하려면 관리자 비밀번호를 입력하세요.', true)) return;
+  if (!syncOn()) return alert('서버 연동이 되어 있을 때만 쓸 수 있습니다. 연동하지 않았다면 [이 기기 기록 초기화]를 쓰세요.');
+  if (!confirm('서버의 참석기록·승인·현장신청을 모두 지우고, 연동된 모든 기기의 기록도 비웁니다.\n신청자 명단·상담·설정은 유지됩니다.\n\n먼저 참석자 명단을 저장하셨나요?')) return;
+  if (!await askPin('서버까지 전체 초기화를 하려면 관리자 비밀번호를 입력하세요.', true)) return;
   let r;
   try { r = await api({ action: 'resetAll' }); }
   catch (e) { return alert('초기화하지 못했습니다: ' + (e.name === 'AbortError' ? '응답 시간 초과' : e.message)); }
   if (!r.ok) {
-    return alert(r.error === 'action'
-      ? 'Apps Script가 예전 버전입니다. 새 Code.gs를 붙여넣고 [배포 → 배포 관리 → 수정 → 새 버전]으로 다시 배포해 주세요.'
-      : '초기화하지 못했습니다: ' + (r.error || ''));
+    return alert('초기화하지 못했습니다: ' + (r.error || ''));
   }
   for (const st of ['attend', 'approvals']) await DB.clear(st).catch(() => {});
   state.attend.clear(); state.approvals.clear(); state.walkins = []; state.outbox = [];
@@ -1621,19 +1630,19 @@ async function resetSheet() {
   state.lastResetAt = r.resetAt; await DB.set('lastResetAt', r.resetAt).catch(() => {});
   state.lastSync = 0;
   await syncTick(true);
-  alert('구글 시트까지 전체 초기화했습니다. 다른 기기도 20초 안에 자동으로 비워집니다.');
+  alert('서버까지 전체 초기화했습니다. 다른 기기도 20초 안에 자동으로 비워집니다.');
 }
 
 async function resetAll() {
   if (syncOn()) {
-    if (!confirm('이 기기에 저장된 데이터만 지우고 구글 시트에서 다시 받아옵니다.\n(구글 시트의 기록은 그대로 유지됩니다)')) return;
+    if (!confirm('이 기기에 저장된 데이터만 지우고 서버에서 다시 받아옵니다.\n(서버의 기록은 그대로 유지됩니다)')) return;
     if (!await askPin('초기화를 하려면 관리자 비밀번호를 입력하세요.', true)) return;
-    if (state.outbox.length && !confirm(`아직 시트로 보내지 못한 기록 ${state.outbox.length}건이 있습니다. 함께 지울까요?`)) return;
+    if (state.outbox.length && !confirm(`아직 서버로 보내지 못한 기록 ${state.outbox.length}건이 있습니다. 함께 지울까요?`)) return;
     for (const st of ['attend', 'approvals']) await DB.clear(st).catch(() => {});
     state.attend.clear(); state.approvals.clear(); state.walkins = []; state.outbox = []; state.lastSync = 0;
     await DB.del('walkins').catch(() => {}); await DB.set('outbox', []).catch(() => {});
     await syncTick(true);
-    return alert('이 기기의 데이터를 초기화하고 시트에서 다시 받아왔습니다.');
+    return alert('이 기기의 데이터를 초기화하고 서버에서 다시 받아왔습니다.');
   }
   if (!state.attend.size && !state.approvals.size && !state.walkins.length) return alert('삭제할 기록이 없습니다.');
   if (!confirm('모든 회차의 참석 기록(서명 포함), 승인 기록, 현장 신청 기록을 삭제합니다.\n먼저 회차별 참석자 명단을 저장하셨나요?')) return;
@@ -1707,12 +1716,12 @@ function showImportInfo() {
   const sciPhone = state.applicants.filter(a => /e\+/i.test(a.phone || '')).length;
   $('#importInfo').innerHTML = `<div class="msg ${ok.length ? 'ok' : 'err'}">
       현재 명단: 전체 <b>${n}명</b> 중 <b>CONFIRMED ${ok.length}명</b>${otherText ? ` · 참석 불가: ${otherText}` : ''}<br>회차별: ${perSess}</div>` +
-    (sciPhone ? `<div class="msg err">휴대폰번호 ${sciPhone}건이 <b>1.10E+09</b> 같은 지수 표기로 들어와 휴대폰번호로 조회할 수 없습니다. 구글 시트에서 휴대폰번호 열을 선택하고 <b>서식 → 숫자 → 일반 텍스트</b>로 바꾼 뒤 다시 내려받아 주세요.</div>` : '') +
+    (sciPhone ? `<div class="msg err">휴대폰번호 ${sciPhone}건이 <b>1.10E+09</b> 같은 지수 표기로 들어와 휴대폰번호로 조회할 수 없습니다. 엑셀에서 휴대폰번호 열을 <b>텍스트</b> 서식으로 바꾼 뒤 다시 저장해 주세요.</div>` : '') +
     (() => {
       const w = state.waitlist.filter(isAllowed);
       return `<div class="msg ${state.waitlist.length ? 'ok' : 'warn'}">신청대기 명단: ${state.waitlist.length
         ? `전체 <b>${state.waitlist.length}명</b> 중 <b>WAITING ${w.length}명</b> · 회차별: ${SESSIONS.map(s => `${esc(s.name)} ${w.filter(a => a.session === s.code).length}명`).join(' · ')}`
-        : '불러오지 않았습니다. 신청 시트의 <b>대기자</b> 탭도 같은 방법으로 붙여넣으세요.'}</div>`;
+        : '불러오지 않았습니다. <b>대기자</b> 명단도 같은 방법으로 붙여넣으세요.'}</div>`;
     })() +
     (unknown ? `<div class="msg warn">회차를 알 수 없는 CONFIRMED 신청자 ${unknown}명 — 접수번호에 S001~S004가 없고 회차 열로도 구분되지 않습니다. 이 사람들은 관리자 승인 후에만 접수됩니다.</div>` : '');
 }
@@ -1793,7 +1802,7 @@ async function saveSettings() {
 async function loadStamp(file) {
   const url = await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(file); });
   const img = await loadImg(url);
-  const k = Math.min(1, 160 / Math.max(img.width, img.height));      // 가볍게 축소 (시트 저장 한도 대비)
+  const k = Math.min(1, 160 / Math.max(img.width, img.height));      // 가볍게 축소 (서버 저장량 줄이기)
   const c = document.createElement('canvas');
   c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
   c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
@@ -1847,6 +1856,36 @@ $('#btnRoster').addEventListener('click', exportRoster);
 $('#btnMailCsv').addEventListener('click', exportMailCsv);
 $('#btnReset').addEventListener('click', resetAll);
 $('#btnResetSheet').addEventListener('click', resetSheet);
+// 예전 구글 시트 자료(CSV) → 서버: 머리글로 종류를 알아내서 500줄씩 올림
+$('#srvCsvFile').addEventListener('change', async e => { const f = e.target.files[0]; if (f) $('#srvPasteBox').value = await readFileText(f); });
+$('#btnSrvImport').addEventListener('click', async () => {
+  const info = $('#srvImportInfo'), text = $('#srvPasteBox').value;
+  if (!text.trim()) return info.innerHTML = '<div class="msg err">CSV 파일을 선택하거나 내용을 붙여넣으세요.</div>';
+  const rows = parseTable(text);
+  const hi = rows.findIndex((r, i) => i < 10 && r.some(c => /접수번호|회차ID|과제번호/.test(c.replace(/\s/g, ''))));
+  if (hi < 0) return info.innerHTML = '<div class="msg err">머리글(접수번호 · 대기접수번호 · 회차ID · 과제번호)을 찾을 수 없습니다.</div>';
+  const H = rows[hi].map(c => c.replace(/\s/g, ''));
+  const has = k => H.includes(k);
+  const kind = has('대기접수번호') ? 'waits' : has('접수번호') ? 'apps' : has('회차ID') && has('정원') ? 'sessions'
+    : has('과제번호') && has('신청가능') ? 'projects' : has('과제번호') && has('연구개발기관명') ? 'project_orgs' : has('과제번호') ? 'projects' : '';
+  const label = { apps: '신청자', waits: '대기자', sessions: '회차관리', projects: '과제목록', project_orgs: '과제기관목록' }[kind];
+  if (!kind) return info.innerHTML = '<div class="msg err">어떤 자료인지 알 수 없습니다. 머리글을 확인해 주세요.</div>';
+  const list = rows.slice(hi + 1).map(r => Object.fromEntries(H.map((h, i) => [h, String(r[i] ?? '').trim()])));
+  if (!confirm(`'${label}' 자료 ${list.length}줄을 서버에 올립니다. 같은 번호는 덮어씁니다. 계속할까요?`)) return;
+  if (!await askPin('서버에 자료를 올리려면 관리자 비밀번호를 입력하세요.', true)) return;
+  let n = 0, skip = 0;
+  try {
+    for (let i = 0; i < list.length; i += 500) {
+      info.innerHTML = `<div class="msg warn">올리는 중… ${i} / ${list.length}</div>`;
+      const r = await api({ action: 'r_admin_import', kind, rows: list.slice(i, i + 500) });
+      if (!r.ok) throw new Error(r.error || '저장 실패');
+      n += r.count; skip += r.skipped;
+    }
+  } catch (e) { return info.innerHTML = `<div class="msg err">${n}줄까지 올리고 멈췄습니다: ${esc(e.message)}</div>`; }
+  $('#srvPasteBox').value = ''; $('#srvCsvFile').value = '';
+  info.innerHTML = `<div class="msg ok">'${label}' ${n}줄을 서버에 저장했습니다.${skip ? ` (번호가 비어 건너뛴 줄 ${skip}개)` : ''}</div>`;
+  state.lastFull = 0; syncTick(true);
+});
 $('#btnImport').addEventListener('click', importApplicants);
 $('#btnClearApplicants').addEventListener('click', clearApplicants);
 $('#csvFile').addEventListener('change', async e => { const f = e.target.files[0]; if (f) $('#pasteBox').value = await readFileText(f); });
@@ -1908,24 +1947,21 @@ document.addEventListener('click', async e => {
   }
 });
 
-/* ===================== 구글 시트 연동 ===================== */
+/* ===================== 서버(수퍼베이스) 연동 ===================== */
 const SHARED_KEYS = ['eventName', 'issuer', 'sessionInfo', 'stamp', 'adminPin'];  // 기기 간 공유되는 설정
-const syncOn = () => !!(state.settings.syncUrl && state.settings.syncKey);
+const syncOn = () => !!(state.settings.syncKey && window.rpcReady && rpcReady());
+const serverAddr = () => ((window.APP_CONFIG || {}).supabaseUrl || '').replace(/^https?:\/\//, '');
 
-async function api(payload, method = 'POST', cfg) {
-  const url = (cfg && cfg.url) || state.settings.syncUrl;
+// 서버 호출 (관리자 비밀키 포함). 연결 실패는 예외로 던져서 보낼 기록을 다음에 다시 보냄
+async function api(payload, method, cfg) {
   const k = (cfg && cfg.key) || state.settings.syncKey;
-  const ctrl = new AbortController();
-  const tm = setTimeout(() => ctrl.abort(), 15000);
-  try {
-    const res = method === 'GET'
-      ? await fetch(url + '?' + new URLSearchParams({ ...payload, key: k }), { signal: ctrl.signal })
-      : await fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                           body: JSON.stringify({ ...payload, key: k }), signal: ctrl.signal });
-    const j = await res.json();
-    if (j.error === 'key') { const e = new Error('구글 시트 연동 비밀키가 맞지 않습니다.'); e.fatal = true; throw e; }
-    return j;
-  } finally { clearTimeout(tm); }
+  const j = await rpc({ ...payload, key: k }, 15000);
+  if (j.error === 'key' || (j.error === 'auth' && /^(pull|r_admin|c_admin)/.test(payload.action || ''))) {
+    const e = new Error('관리자 비밀키가 맞지 않습니다.'); e.fatal = true; throw e;
+  }
+  if (j.error === 'config') { const e = new Error('config.js에 수퍼베이스 주소와 키가 아직 없습니다.'); e.fatal = true; throw e; }
+  if (j.error === 'network') throw new Error('서버에 연결하지 못했습니다.');
+  return j;
 }
 
 function sharedSettings() { const o = { id: 'settings' }; SHARED_KEYS.forEach(k => o[k] = state.settings[k]); return o; }
@@ -1945,10 +1981,10 @@ async function flush(conflicts) {
     const op = state.outbox[0];
     const r = await api(op);
     if (op.action === 'checkin' && r.exists && r.exists.checkinISO !== op.rec.checkinISO) {
-      state.attend.set(r.exists.id, r.exists);          // 다른 데스크가 먼저 처리 → 시트 기록으로 맞춤
+      state.attend.set(r.exists.id, r.exists);          // 다른 데스크가 먼저 처리 → 서버 기록으로 맞춤
       await DB.put('attend', r.exists).catch(() => {});
       conflicts.push(r.exists);
-    } else if (!r.ok && op.action !== 'sendCert') throw new Error(r.error || '시트 저장 실패');   // 메일 실패(한도 등)는 건너뜀
+    } else if (!r.ok) throw new Error(r.error || '서버 저장 실패');
     state.outbox.shift();
     await DB.set('outbox', state.outbox).catch(() => {});
   }
@@ -1956,8 +1992,8 @@ async function flush(conflicts) {
 
 async function pull(fromZero, withApplicants) {
   const r = await api({ action: 'pull', since: fromZero ? 0 : state.lastSync, full: withApplicants ? 1 : 0 }, 'GET');
-  if (!r.ok) throw new Error(r.error || '시트 불러오기 실패');
-  if (r.resetAt && r.resetAt > state.lastResetAt) {     // 다른 기기에서 '시트까지 전체 초기화'를 함
+  if (!r.ok) throw new Error(r.error || '서버에서 불러오지 못했습니다');
+  if (r.resetAt && r.resetAt > state.lastResetAt) {     // 다른 기기에서 '서버까지 전체 초기화'를 함
     state.outbox = state.outbox.filter(o => o.action === 'settings' || (o.ts || 0) > r.resetAt);
     await DB.set('outbox', state.outbox).catch(() => {});
     state.lastResetAt = r.resetAt;
@@ -1965,7 +2001,7 @@ async function pull(fromZero, withApplicants) {
     if (state.lastResetAt && !fromZero) state.resetNotice = true;
     fromZero = true;
   }
-  if (fromZero) {                                       // 처음/초기화 후: 시트 기준으로 다시 구성
+  if (fromZero) {                                       // 처음/초기화 후: 서버 기준으로 다시 구성
     state.attend.clear(); state.approvals.clear();
     await DB.clear('attend').catch(() => {}); await DB.clear('approvals').catch(() => {});
     state.walkins = [];
@@ -2028,9 +2064,9 @@ async function syncTick(force = false) {
     if (state.resetNotice) {
       state.resetNotice = false;
       if (state.view === 'view-confirm' || state.view === 'view-cert') go('view-lookup');
-      lookupMsg('관리자가 구글 시트의 참석 기록을 전체 초기화했습니다. 이 기기의 기록도 비웠습니다.', 'warn');
+      lookupMsg('관리자가 서버의 참석 기록을 전체 초기화했습니다. 이 기기의 기록도 비웠습니다.', 'warn');
     }
-    if (conflicts.length) alert(`다른 데스크에서 먼저 참석 처리된 ${conflicts.length}건이 있어 시트 기록으로 맞췄습니다.\n` +
+    if (conflicts.length) alert(`다른 데스크에서 먼저 참석 처리된 ${conflicts.length}건이 있어 서버 기록으로 맞췄습니다.\n` +
       conflicts.map(c => `· ${c.name} (${c.desk}, ${c.checkinAt})`).join('\n'));
   }
 }
@@ -2041,34 +2077,35 @@ function updateSyncUi() {
   const n = state.outbox.length;
   el.classList.remove('hidden');
   el.className = 'sync ' + (state.syncState === 'off' ? 'off' : 'ok');
-  el.textContent = state.syncState === 'off' ? `● 오프라인${n ? ` · 미전송 ${n}` : ''}` : `● 시트 연동${n ? ` · 전송 대기 ${n}` : ''}`;
+  el.textContent = state.syncState === 'off' ? `● 오프라인${n ? ` · 미전송 ${n}` : ''}` : `● 서버 연동${n ? ` · 전송 대기 ${n}` : ''}`;
   el.title = state.syncErr || '';
 }
 setInterval(() => syncTick(), 20000);
 window.addEventListener('online', () => syncTick());
 
 function fillSyncForm() {
-  $('#sSyncUrl').value = state.settings.syncUrl || '';
+  $('#sSyncUrl').value = (window.rpcReady && rpcReady()) ? serverAddr() : '아직 설정 안 됨 (config.js)';
   $('#sSyncKey').value = state.settings.syncKey || '';
   $('#importCard').classList.toggle('hidden', syncOn());
+  $('#serverImportCard').classList.toggle('hidden', !syncOn());
   $('#syncQr').innerHTML = '';
   $('#syncMsg').innerHTML = syncOn()
     ? `<div class="msg ok">연동 중입니다. 명단 ${state.applicants.length}명 · 마지막 동기화 ${state.lastSync ? fmt(new Date(state.lastSync + 10000)) : '-'}${state.outbox.length ? ` · 전송 대기 ${state.outbox.length}건` : ''}</div>` : '';
 }
 
-async function connectSync(url, key) {
-  url = String(url || '').trim(); key = String(key || '').trim();
-  if (!/^https:\/\/script\.google(usercontent)?\.com\//.test(url)) throw new Error('Apps Script 웹 앱 주소(https://script.google.com/...)를 입력하세요.');
-  if (!key) throw new Error('비밀키를 입력하세요.');
-  const r = await api({ action: 'pull', since: 0, full: 1 }, 'GET', { url, key });
+async function connectSync(key) {
+  key = String(key || '').trim();
+  if (!(window.rpcReady && rpcReady())) throw new Error('config.js에 수퍼베이스 주소와 키가 아직 없습니다.');
+  if (!key) throw new Error('관리자 비밀키를 입력하세요.');
+  const r = await api({ action: 'pull', since: 0, full: 1 }, 'GET', { key });
   if (!r.ok) throw new Error(r.error || '연결 실패');
   const sheetHasSettings = !!r.settings;
   const hadLocal = !syncOn() && (state.attend.size || state.walkins.length);
-  if (hadLocal && !confirm('이 기기에 있던 참석 기록은 시트 기록으로 대체됩니다. 계속할까요?\n(필요하면 먼저 참석자 명단을 저장하세요)')) return null;
-  state.settings.syncUrl = url; state.settings.syncKey = key;
+  if (hadLocal && !confirm('이 기기에 있던 참석 기록은 서버 기록으로 대체됩니다. 계속할까요?\n(필요하면 먼저 참석자 명단을 저장하세요)')) return null;
+  state.settings.syncKey = key;
   state.lastSync = 0; state.lastFull = 0;
   await saveSettingsDb();
-  // 시트에 아직 설정이 없으면(첫 연결) 이 기기에서 입력해 둔 설정을 시트로 올림
+  // 서버에 아직 설정이 없으면(첫 연결) 이 기기에서 입력해 둔 설정을 서버로 올림
   state.lastResetAt = r.resetAt || 0; await DB.set('lastResetAt', state.lastResetAt).catch(() => {});
   if (!sheetHasSettings) { state.outbox.push({ action: 'settings', data: sharedSettings(), ts: Date.now() }); await DB.set('outbox', state.outbox).catch(() => {}); }
   await syncTick(true);
@@ -2077,14 +2114,13 @@ async function connectSync(url, key) {
 
 function syncCountMsg(n) {                           // 연동 결과: 신청자·대기자 몇 명 받아왔는지
   const cA = state.applicants.filter(isAllowed).length, cW = state.waitlist.filter(isAllowed).length;
-  return `연동되었습니다. 시트에서 신청자 ${n.a}명(정원 내 확정 ${cA}명)` +
-    (n.w === null ? '을 받아왔습니다. 대기자는 받아오지 못했습니다 (Apps Script 코드가 예전 버전입니다).' : `, 대기자 ${n.w}명(신청대기 ${cW}명)을 받아왔습니다.`);
+  return `연동되었습니다. 서버에서 신청자 ${n.a}명(정원 내 확정 ${cA}명), 대기자 ${n.w || 0}명(신청대기 ${cW}명)을 받아왔습니다.`;
 }
 
 async function saveSync() {
   $('#syncMsg').innerHTML = '<div class="msg warn">연결 확인 중…</div>';
   try {
-    const n = await connectSync($('#sSyncUrl').value, $('#sSyncKey').value);
+    const n = await connectSync($('#sSyncKey').value);
     if (n === null) return fillSyncForm();
     fillSyncForm(); showImportInfo();
     $('#syncMsg').innerHTML = `<div class="msg ok">${syncCountMsg(n)}</div>`;
@@ -2095,16 +2131,16 @@ async function saveSync() {
 
 async function disconnectSync() {
   if (!syncOn()) return;
-  if (state.outbox.length && !confirm(`아직 시트로 보내지 못한 기록 ${state.outbox.length}건이 있습니다. 그래도 연동을 해제할까요?`)) return;
-  if (!confirm('구글 시트 연동을 해제할까요? 이 기기에 받아둔 기록은 남아 있습니다.')) return;
-  state.settings.syncKey = ''; state.settings.syncUrl = DEFAULT_SETTINGS.syncUrl;   // 주소는 고정, 비밀키만 지움
+  if (state.outbox.length && !confirm(`아직 서버로 보내지 못한 기록 ${state.outbox.length}건이 있습니다. 그래도 연동을 해제할까요?`)) return;
+  if (!confirm('서버 연동을 해제할까요? 이 기기에 받아둔 기록은 남아 있습니다.')) return;
+  state.settings.syncKey = '';                        // 주소는 config.js 고정, 비밀키만 지움
   await saveSettingsDb();
   updateSyncUi(); fillSyncForm();
 }
 
 async function showSyncQr() {
   if (!syncOn()) return $('#syncMsg').innerHTML = '<div class="msg err">먼저 연동을 저장하세요.</div>';
-  const link = location.origin + location.pathname + '#connect=' + encodeURIComponent(JSON.stringify({ u: state.settings.syncUrl, k: state.settings.syncKey }));
+  const link = location.origin + location.pathname + '#connect=' + encodeURIComponent(JSON.stringify({ k: state.settings.syncKey }));
   const box = $('#syncQr');
   box.innerHTML = `<p class="muted" style="margin:12px 0 0">다른 기기의 카메라로 찍으면 바로 연동됩니다. <b>비밀키가 들어 있으니</b> 관리자만 사용하세요.</p><div id="qrBox"></div>
     <button type="button" class="small" id="btnCopyLink" style="margin-top:10px">연결 링크 복사</button>`;
@@ -2121,9 +2157,9 @@ async function handleConnectLink() {
   let cfg = null;
   try { cfg = JSON.parse(decodeURIComponent(location.hash.slice(9))); } catch (e) {}
   history.replaceState(null, '', location.pathname + location.search);
-  if (!cfg || !confirm('이 기기를 구글 시트와 연동할까요?')) return false;
+  if (!cfg || !confirm('이 기기를 서버와 연동할까요?')) return false;
   try {
-    const n = await connectSync(cfg.u, cfg.k);
+    const n = await connectSync(cfg.k);
     if (n !== null) alert(syncCountMsg(n));
     return true;
   } catch (e) { alert('연동하지 못했습니다: ' + e.message); return false; }
@@ -2139,18 +2175,18 @@ let gateFails = 0, gateWaitUntil = 0;
 function showGate() {
   return new Promise(resolve => {
     const el = $('#gate');
-    // pin: 비밀번호 입력 / set: 새 비밀번호 정하기 / key: 처음 쓰는 기기 → 연동 비밀키로 시트 연결
-    let m = state.settings.adminPin ? 'pin' : (!syncOn() && state.settings.syncUrl ? 'key' : 'set');
+    // pin: 비밀번호 입력 / set: 새 비밀번호 정하기 / key: 처음 쓰는 기기 → 관리자 비밀키로 서버 연결
+    let m = state.settings.adminPin ? 'pin' : (!syncOn() && window.rpcReady && rpcReady() ? 'key' : 'set');
     const render = () => {
       $('#gateTitle').textContent = { pin: '관리자 비밀번호', set: '관리자 비밀번호 설정', key: '처음 사용하는 기기입니다' }[m];
       $('#gateDesc').innerHTML = {
         pin: '접수데스크를 사용하려면 관리자 비밀번호를 입력하세요.',
         set: '사용할 관리자 비밀번호(숫자 4자리 이상)를 정해 주세요.',
-        key: '구글 시트 연동 비밀키를 입력하면 명단과 설정을 받아옵니다.<br>그다음 관리자 비밀번호로 접속합니다.',
+        key: '서버의 <b>관리자 비밀키</b>를 입력하면 명단과 설정을 받아옵니다.<br>그다음 관리자 비밀번호로 접속합니다.',
       }[m];
       const inp = $('#gateIn');
       inp.value = ''; inp.inputMode = m === 'key' ? 'text' : 'numeric';
-      inp.placeholder = m === 'key' ? '연동 비밀키' : '비밀번호';
+      inp.placeholder = m === 'key' ? '관리자 비밀키' : '비밀번호';
       $('#gateIn2').value = ''; $('#gateIn2').classList.toggle('hidden', m !== 'set');
       $('#gateSkip').classList.toggle('hidden', m !== 'key');
       $('#gateMsg').innerHTML = '';
@@ -2178,10 +2214,10 @@ function showGate() {
         state.settings.adminPin = v; await saveSettingsDb(); pushSettings();
         return done();
       }
-      if (!v) return err('연동 비밀키를 입력하세요.');
+      if (!v) return err('관리자 비밀키를 입력하세요.');
       $('#gateMsg').innerHTML = '<div class="msg warn">연결 확인 중…</div>';
       try {
-        const n = await connectSync(state.settings.syncUrl, v);
+        const n = await connectSync(v);
         if (n === null) return render();
         m = state.settings.adminPin ? 'pin' : 'set';
         render();
@@ -2246,7 +2282,7 @@ window.addEventListener('resize', () => {
   if (window.EXT && EXT.expertStart && EXT.expertStart()) return;   // 연구비 컨설턴트 화면 (관리자 기능 없음)
   await handleConnectLink();
   const syncP = syncOn() ? syncTick(!state.applicants.length) : Promise.resolve();
-  if (!state.settings.adminPin) await syncP;        // 비밀번호를 시트에서 받아와야 하는 경우
+  if (!state.settings.adminPin) await syncP;        // 비밀번호를 서버에서 받아와야 하는 경우
   if (!gateOk()) await showGate();                  // 페이지를 새로 열면 처음 한 번 비밀번호
   await syncP;
   refreshHeader(); refreshAdminUi();
