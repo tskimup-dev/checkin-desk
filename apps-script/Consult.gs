@@ -1,5 +1,5 @@
 /**
- * 1:1 상담 신청 (수강신청 방식) — 같은 Apps Script 프로젝트에 이 파일을 '스크립트 추가'로 함께 넣어 주세요.
+ * 1:1 맞춤 상담 신청 (수강신청 방식) — 같은 Apps Script 프로젝트에 이 파일을 '스크립트 추가'로 함께 넣어 주세요.
  *
  * 시트 탭 (처음 consultSetup 실행 시 자동 생성, 직접 고쳐서 운영)
  *  - 상담설정   : 일정ID | 일정명 | 날짜 | 장소 | 대상회차 | 신청시작 | 사용
@@ -7,8 +7,8 @@
  *  - 상담신청   : 신청 기록 (자동 기록, 직접 고치지 마세요)
  *
  * 규칙
- *  - 9:00~17:00, 30분 단위 (12:00~13:00 제외). 한 시간대 정원 = 사용 중인 전문가 수
- *  - 신청자는 시간만 고르고 전문가는 자동 배정 (그날 상담이 가장 적은 전문가부터)
+ *  - 9:00~17:00, 30분 단위 (12:00~13:00 제외). 한 시간대 정원 = 사용 중인 연구비 컨설턴트 수
+ *  - 신청자는 시간만 고르고 연구비 컨설턴트는 자동 배정 (그날 상담이 가장 적은 연구비 컨설턴트부터)
  *  - 1인 1건 (성명+휴대폰번호 기준). 바꾸려면 취소 후 다시 신청
  *  - 선착순: 요청이 도착한 순서대로 한 건씩 처리 (LockService)
  *  - 설명회 신청이 취소(CANCELED)되고 참석 기록도 없으면 상담도 자동 취소
@@ -132,7 +132,7 @@ function consultDays_() {
 function consultExperts_() {
   return cReadTab_(CONSULT_TABS.experts)
     .filter(r => r['번호'] && !/^n/i.test(r['사용'] || 'Y'))
-    .map(r => ({ no: String(r['번호']), name: r['이름'] || ('전문가 ' + r['번호']), pin: String(r['비밀번호'] || '') }));
+    .map(r => ({ no: String(r['번호']), name: r['이름'] || ('컨설턴트 ' + r['번호']), pin: String(r['비밀번호'] || '') }));
 }
 
 function consultAll_() { return pullTable('consults', 0).filter(r => !r.deleted); }
@@ -319,7 +319,7 @@ const cDateKey = v => { const m = String(v).match(/(\d{4})\D+(\d{1,2})\D+(\d{1,2
 function consultAttended_(key, day) {
   return pullTable('attend', 0).some(r => !r.deleted && cPersonKey(r.name, r.phone) === key && day.sessions.indexOf(r.session) >= 0);
 }
-// 같은 상담을 다른 빈 시간으로 옮김 (가능하면 같은 전문가 유지)
+// 같은 상담을 다른 빈 시간으로 옮김 (가능하면 같은 연구비 컨설턴트 유지)
 function consultMove_(r, slot, now, by) {
   if (r.slot === slot) return { ok: false, error: 'same' };
   const day = consultDays_().find(d => d.id === r.day);
@@ -403,7 +403,7 @@ function consultStaffImage_(b) {
   return { ok: true, data: v };
 }
 
-/* ---------- 불참 · 상담 내용 (전문가는 자기 상담만) ---------- */
+/* ---------- 불참 · 상담 내용 (연구비 컨설턴트는 자기 상담만) ---------- */
 function consultStaffNoshow_(b, now) {
   const a = consultAuth_(b);
   if (!a) return { ok: false, error: 'auth' };
@@ -416,7 +416,7 @@ function consultStaffNoshow_(b, now) {
     if (all.some(x => x.id !== r.id && cHolds(x) && x.personKey === r.personKey)) return { ok: false, error: 'already' };
     r.status = 'active'; r.noshowAt = ''; r.noshowAtText = ''; r.noshowBy = '';
   } else {
-    r.status = 'noshow'; r.noshowAt = now; r.noshowAtText = cNowText(now); r.noshowBy = a.role === 'admin' ? '관리자' : '전문가 ' + a.expert.name;
+    r.status = 'noshow'; r.noshowAt = now; r.noshowAtText = cNowText(now); r.noshowBy = a.role === 'admin' ? '관리자' : '컨설턴트 ' + a.expert.name;
   }
   upsert('consults', r, false);
   CacheService.getScriptCache().remove('c_board');
@@ -428,13 +428,13 @@ function consultStaffNote_(b, now) {
   const r = consultAll_().find(x => x.id === b.id);
   if (!r) return { ok: false, error: 'notFound' };
   if (a.role === 'expert' && r.expert !== a.expert.no) return { ok: false, error: 'auth' };
-  r.note = String(b.note || '').slice(0, 8000); r.noteAt = cNowText(now); r.noteBy = a.role === 'admin' ? '관리자' : '전문가 ' + a.expert.name;
+  r.note = String(b.note || '').slice(0, 8000); r.noteAt = cNowText(now); r.noteBy = a.role === 'admin' ? '관리자' : '컨설턴트 ' + a.expert.name;
   upsert('consults', r, false);
   return { ok: true, booking: r };
 }
 
-/* ---------- 전문가·관리자용 ---------- */
-// 관리자: 접수데스크와 같은 비밀키(API_KEY) / 전문가: 번호 + 개인 비밀번호
+/* ---------- 연구비 컨설턴트·관리자용 ---------- */
+// 관리자: 접수데스크와 같은 비밀키(API_KEY) / 연구비 컨설턴트: 번호 + 개인 비밀번호
 function consultAuth_(b) {
   if (b.key && b.key === API_KEY) return { role: 'admin' };
   if (b.expert && b.pin) {
@@ -456,7 +456,7 @@ function consultStaffList_(b) {
   if (!a) return { ok: false, error: 'auth' };
   try { consultSweep_(false); } catch (e) {}
   let list = consultAll_().filter(r => !b.day || r.day === b.day);
-  if (a.role === 'expert') list = list.filter(r => r.expert === a.expert.no);      // 전문가는 자기 상담만
+  if (a.role === 'expert') list = list.filter(r => r.expert === a.expert.no);      // 연구비 컨설턴트는 자기 상담만
   return { ok: true, now: Date.now(), list, experts: consultExperts_().map(e => ({ no: e.no, name: e.name })) };
 }
 
@@ -467,14 +467,14 @@ function consultStaffCancel_(b, now) {
   if (!r || !cActive(r)) return { ok: false, error: 'notFound' };
   if (a.role === 'expert' && r.expert !== a.expert.no) return { ok: false, error: 'auth' };
   r.status = 'canceled'; r.canceledAt = now; r.canceledAtText = cNowText(now);
-  r.cancelBy = a.role === 'admin' ? '관리자' : '전문가 ' + a.expert.name;
+  r.cancelBy = a.role === 'admin' ? '관리자' : '컨설턴트 ' + a.expert.name;
   r.cancelReason = String(b.reason || '노쇼');
   upsert('consults', r, false);
   CacheService.getScriptCache().remove('c_board');
   return { ok: true };
 }
 
-// 상담 완료 처리 (전문가는 자기 상담만) · undo: true 면 완료 취소
+// 상담 완료 처리 (연구비 컨설턴트는 자기 상담만) · undo: true 면 완료 취소
 function consultStaffDone_(b, now) {
   const a = consultAuth_(b);
   if (!a) return { ok: false, error: 'auth' };
@@ -482,7 +482,7 @@ function consultStaffDone_(b, now) {
   if (!r || (b.undo ? r.status !== 'done' : r.status !== 'active')) return { ok: false, error: 'notFound' };
   if (a.role === 'expert' && r.expert !== a.expert.no) return { ok: false, error: 'auth' };
   if (b.undo) { r.status = 'active'; r.doneAt = ''; r.doneAtText = ''; r.doneBy = ''; }
-  else { r.status = 'done'; r.doneAt = now; r.doneAtText = cNowText(now); r.doneBy = a.role === 'admin' ? '관리자' : '전문가 ' + a.expert.name; }
+  else { r.status = 'done'; r.doneAt = now; r.doneAtText = cNowText(now); r.doneBy = a.role === 'admin' ? '관리자' : '컨설턴트 ' + a.expert.name; }
   upsert('consults', r, false);
   CacheService.getScriptCache().remove('c_board');
   return { ok: true, booking: r };
@@ -514,9 +514,9 @@ function consultSetup() {
   ]);
   const pin = () => String(Math.floor(100000 + Math.random() * 900000));
   cTab_(CONSULT_TABS.experts, ['번호', '이름', '비밀번호', '사용'],
-    [1, 2, 3, 4, 5, 6, 7, 8].map(n => [String(n), '전문가 ' + n, pin(), 'Y']));
+    [1, 2, 3, 4, 5, 6, 7, 8].map(n => [String(n), '컨설턴트 ' + n, pin(), 'Y']));
   sheetOf('consults');
   Logger.log('상담 일정: ' + JSON.stringify(consultDays_()));
-  Logger.log('전문가 ' + consultExperts_().length + '명 → 시간대당 정원 ' + consultExperts_().length + '팀, 하루 ' + CONSULT_SLOTS.length + '타임');
+  Logger.log('연구비 컨설턴트 ' + consultExperts_().length + '명 → 시간대당 정원 ' + consultExperts_().length + '팀, 하루 ' + CONSULT_SLOTS.length + '타임');
   Logger.log('신청 가능 인원(설명회 확정·참석): ' + Object.keys(consultEligibility_()).length + '명');
 }

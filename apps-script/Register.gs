@@ -14,7 +14,7 @@
  *  - 정원이 차면 대기 접수 (회차별 대기정원, 기본 20명). 대기자는 관리자가 확정해야 참석 확정
  *  - 취소로 빈자리가 생겨도 대기자가 있으면 새 신청은 대기로 받음 (대기자 우선 배정)
  *  - 본인 취소: 행사일 5일 전까지 (그 이후는 관리자에게 문의)
- *  - 설명회 신청을 취소하면 1:1 상담 신청도 즉시 취소
+ *  - 설명회 신청을 취소하면 1:1 맞춤 상담 신청도 즉시 취소
  */
 const REG = {
   cancelDaysBefore: 1,                 // 행사 전날 23:59까지 본인 취소 가능 (D-5부터는 조회·취소만: Consult.gs WEB_LOCK_DAYS_BEFORE)
@@ -248,7 +248,7 @@ function regDoCancel_(st, x, now, by, memo) {
   regUpdate_(T, x._row, { '상태': 'CANCELED', '취소일시': cNowText(now) });
   regLog_(x.receiptNo, x.kind === 'confirmed' ? (by === '신청자' ? 'SELF_CANCEL' : 'CANCEL') : (by === '신청자' ? 'WAITLIST_SELF_CANCELED' : 'WAITLIST_ADMIN_CANCELED'),
     x.session + ' / ' + x.status, x.session + ' / CANCELED', by, memo || '');
-  // 남은 신청이 없으면 1:1 상담도 즉시 취소
+  // 남은 신청이 없으면 1:1 맞춤 상담도 즉시 취소
   const name = cNormName(regTxt(x._row['성명'])), phone = regPhone(x._row['휴대폰번호']);
   const still = regMine_(st, name, phone).some(y => y.status === 'CONFIRMED' || y.status === 'WAITING');
   if (!still) {

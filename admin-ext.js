@@ -1,4 +1,4 @@
-/* 관리데스크 추가 메뉴: 설명회 신청 현황 · 1:1 상담 현황 · 전문가 로그인
+/* 관리데스크 추가 메뉴: 설명회 신청 현황 · 1:1 맞춤 상담 현황 · 연구비 컨설턴트 로그인
  * admin.html의 본 스크립트(state, api, $, esc, askPin, download, fileStamp …)를 그대로 씁니다. */
 (() => {
 const E = window.EXT = {};
@@ -58,7 +58,7 @@ document.querySelector('main').insertAdjacentHTML('beforeend', `
     <div class="x-tabs" id="regTabs"><button type="button" data-rt="board" class="active">접수 현황</button><button type="button" data-rt="people">신청자 현황</button>
       <span style="flex:1"></span><span class="muted" style="font-size:13px;align-self:center" id="regAt"></span><button type="button" id="regRefresh" class="small">새로고침</button></div>
     <div id="regBody"><p class="muted">불러오는 중…</p></div></div></section>
-  <section id="view-consult" class="view hidden"><div class="card"><h1>1:1 상담 현황 <span class="muted" id="cWho" style="font-size:16px;font-weight:400"></span></h1>
+  <section id="view-consult" class="view hidden"><div class="card"><h1>1:1 맞춤 상담 현황 <span class="muted" id="cWho" style="font-size:16px;font-weight:400"></span></h1>
     <div class="toolbar"><select id="cDaySel"></select>
       <div class="x-tabs" style="margin:0"><button type="button" data-ct="live" class="active">상담 신청 현황</button><button type="button" data-ct="all">상담 명단·이력</button><button type="button" data-ct="done">상담 완료 현황</button><button type="button" data-ct="canceled">취소·불참 내역</button></div>
       <span style="flex:1"></span><span class="muted" style="font-size:13px" id="cAt"></span><button type="button" id="cRefresh" class="small">새로고침</button>
@@ -70,7 +70,7 @@ document.body.insertAdjacentHTML('beforeend', `
 const icon = d => `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 document.querySelector('nav [data-go="view-approve"]').insertAdjacentHTML('afterend',
   `<button type="button" data-go="view-reg" data-admin="설명회 신청 현황을 엽니다.">${icon('<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/>')}<span>신청 현황</span></button>
-   <button type="button" data-go="view-consult" data-admin="1:1 상담 현황을 엽니다.">${icon('<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>')}<span>1:1 상담</span></button>`);
+   <button type="button" data-go="view-consult" data-admin="1:1 맞춤 상담 현황을 엽니다.">${icon('<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>')}<span>1:1 맞춤 상담</span></button>`);
 document.querySelector('.side-foot').insertAdjacentHTML('beforeend', `<button type="button" id="btnExpertOut" class="small">로그아웃</button>`);
 
 /* 모달 */
@@ -220,7 +220,7 @@ document.addEventListener('click', async e => {
   const v = await modal(`${x.kind === '대기' ? '대기자' : '신청자'} 관리`, body, btns);
   if (!v) return;
   const memo = ($('#xmMemo') || {}).value || '', to = ($('#xmTo') || {}).value;
-  const what = { approve: '참석 확정으로 전환합니다 (새 접수번호 발급).', change: '회차를 변경합니다.', cancel: '신청을 취소합니다. 1:1 상담 신청도 함께 취소됩니다.' }[v];
+  const what = { approve: '참석 확정으로 전환합니다 (새 접수번호 발급).', change: '회차를 변경합니다.', cancel: '신청을 취소합니다. 1:1 맞춤 상담 신청도 함께 취소됩니다.' }[v];
   if (!await askPin(`${x.name}님: ${what}`, true)) return;
   let res = await call({ action: { approve: 'r_admin_approve', change: 'r_admin_change', cancel: 'r_admin_cancel' }[v], receiptNo: x.no, toSession: to, memo });
   if (!res.ok && res.error === 'toFull' && confirm('대상 회차에 잔여석이 없습니다. 정원을 초과해서 처리할까요?')) {
@@ -232,7 +232,7 @@ document.addEventListener('click', async e => {
 });
 
 /* =====================================================================
-   1:1 상담 현황 (관리자: 전체 표 / 전문가: 내 상담)
+   1:1 맞춤 상담 현황 (관리자: 전체 표 / 연구비 컨설턴트: 내 상담)
    ===================================================================== */
 E['view-consult'] = async () => { await loadConsult(true); autoRefresh(() => state.view === 'view-consult' && loadConsult()); };
 async function loadConsult(first) {
@@ -261,7 +261,7 @@ function cellHtml(r) {
     <div class="o">${esc(r.org || '')}</div><div class="q ${r.question ? '' : 'no'}">${r.question ? '📝 질문' : '질문 미제출'}${r.hasImage ? ' · 🖼 이미지' : ''}${r.note ? ' · ✍ 기록' : ''}${r.source === 'onsite' ? ' · 현장' : ''}</div></div>`;
 }
 const CST = { active: ['상담 예정', 'warn'], done: ['상담 완료', 'ok'], noshow: ['불참', 'err'], canceled: ['취소', 'no'] };
-// 전문가·관리자 공용 카드: 완료 / 불참 / 되돌리기, 첨부 사진, 상담 내용 기록
+// 연구비 컨설턴트·관리자 공용 카드: 완료 / 불참 / 되돌리기, 첨부 사진, 상담 내용 기록
 function itemHtml(r, d, admin) {
   const [sl, sc] = CST[r.status] || [r.status, 'no'];
   const acts = r.status === 'active'
@@ -287,7 +287,7 @@ function renderConsult() {
   const info = X.cinfo; if (!info) return;
   const admin = !X.expert;
   document.querySelectorAll('.x-admin').forEach(b => b.classList.toggle('hidden', !admin || (b.id === 'cOnsite' && false)));
-  $('#cCsv').classList.remove('hidden');                    // 전문가도 자기 상담을 엑셀로 저장
+  $('#cCsv').classList.remove('hidden');                    // 연구비 컨설턴트도 자기 상담을 엑셀로 저장
   document.querySelectorAll('[data-ct]').forEach(b => b.classList.toggle('active', b.dataset.ct === X.ctab));
   $('#cWho').textContent = X.expert ? `· ${X.expert.name}` : '';
   const d = info.days.find(x => x.id === X.cday);
@@ -315,7 +315,7 @@ function renderConsult() {
   } else if (X.ctab === 'all') {                     // 참석자 명단처럼 한 줄씩
     const rows = X.clist.slice().sort((a, b) => a.slot.localeCompare(b.slot) || String(a.expert).localeCompare(String(b.expert)) || (a.createdAt || 0) - (b.createdAt || 0));
     const attended = r => { const id = r.receiptNo && [...state.attend.keys()].find(k => k.endsWith('|' + r.receiptNo)); return id ? state.attend.get(id) : null; };
-    html = `<div class="table-wrap" style="max-height:none"><table><thead><tr><th>No</th><th>시간</th><th>전문가</th><th>성명</th><th>기관</th><th>접수번호</th><th>설명회 참석</th><th>동행</th><th>질문</th><th>상태</th><th>상담 내용</th><th>신청</th><th>처리 이력</th><th></th></tr></thead><tbody>` +
+    html = `<div class="table-wrap" style="max-height:none"><table><thead><tr><th>No</th><th>시간</th><th>연구비 컨설턴트</th><th>성명</th><th>기관</th><th>접수번호</th><th>설명회 참석</th><th>동행</th><th>질문</th><th>상태</th><th>상담 내용</th><th>신청</th><th>처리 이력</th><th></th></tr></thead><tbody>` +
       (rows.map((r, i) => { const [sl, sc] = CST[r.status] || [r.status, 'no']; const at = admin ? attended(r) : null;
         return `<tr class="${r.status === 'canceled' ? 'absent' : ''}"><td>${i + 1}</td><td class="nw"><b>${esc(r.slot)}</b></td><td class="nw">${esc(r.expertName)}</td><td class="nw"><b>${esc(r.name)}</b></td>
           <td class="org">${esc(r.org)}</td><td class="rno">${esc(r.receiptNo || '')}</td><td class="nw">${at ? `<span class="pill ok">참석 ${esc((at.checkinAt || '').slice(11, 16))}</span>` : '<span class="muted">-</span>'}</td>
@@ -330,7 +330,7 @@ function renderConsult() {
     html = list.map(r => itemHtml(r, d, admin)).join('') || `<p class="muted">${X.ctab === 'done' ? '상담 완료된 건이 없습니다.' : '배정된 상담이 없습니다.'}</p>`;
   } else {
     const rows = [...ns, ...can].sort((a, b) => (b.canceledAt || b.noshowAt || 0) - (a.canceledAt || a.noshowAt || 0));
-    html = `<div class="table-wrap"><table><thead><tr><th>시간</th><th>성명</th><th>기관</th><th>전문가</th><th>구분</th><th>처리 시각</th><th>처리자</th><th>사유</th><th></th></tr></thead><tbody>` +
+    html = `<div class="table-wrap"><table><thead><tr><th>시간</th><th>성명</th><th>기관</th><th>연구비 컨설턴트</th><th>구분</th><th>처리 시각</th><th>처리자</th><th>사유</th><th></th></tr></thead><tbody>` +
       (rows.map(r => `<tr><td>${esc(r.slot)}</td><td>${esc(r.name)}</td><td>${esc(r.org)}</td><td>${esc(r.expertName)}</td>
         <td><span class="pill ${r.status === 'noshow' ? 'err' : 'no'}">${r.status === 'noshow' ? '불참' : '취소'}</span></td>
         <td>${esc(r.status === 'noshow' ? r.noshowAtText : r.canceledAtText)}</td><td>${esc(r.status === 'noshow' ? r.noshowBy : ({ self: '신청자', auto: '자동(설명회 취소)' }[r.cancelBy] || r.cancelBy))}</td>
@@ -372,7 +372,7 @@ async function copyText(text, btn) {
   catch (e) { const t = document.createElement('textarea'); t.value = text; document.body.appendChild(t); t.select(); try { document.execCommand('copy'); } catch (er) {} t.remove(); }
   if (btn) { const o = btn.textContent; btn.textContent = '복사됨 ✓'; setTimeout(() => { btn.textContent = o; }, 1500); }
 }
-const noteCopyText = (r, text) => `[1:1 상담] ${r.slot} · ${r.name}${r.org ? ' (' + r.org + ')' : ''}\n질문: ${r.question || '-'}\n상담 내용: ${text || '-'}`;
+const noteCopyText = (r, text) => `[1:1 맞춤 상담] ${r.slot} · ${r.name}${r.org ? ' (' + r.org + ')' : ''}\n질문: ${r.question || '-'}\n상담 내용: ${text || '-'}`;
 document.addEventListener('click', async e => {
   const actB = e.target.closest('[data-act]');
   if (actB) { const r = X.clist.find(x => x.id === actB.dataset.id); if (r) await doAct(actB.dataset.act, r); return; }
@@ -429,7 +429,7 @@ async function moveConsult(r) {                      // 관리자: 남은 시간
   if (!open.length) return alert('바꿀 수 있는 남은 시간이 없습니다.');
   const v = await modal(`${r.name}님 상담 시간 변경`, `<p style="margin-top:0">지금 시간: <b>${esc(r.slot)}</b> · ${esc(r.expertName)}</p>
     <label class="form-label">바꿀 시간<select id="mvSlot">${open.map(t => `<option value="${t}">${t} (잔여 ${ex.length - hold.filter(x => x.slot === t).length})</option>`).join('')}</select></label>
-    <p class="muted" style="font-size:13px">가능하면 같은 전문가로, 그 전문가가 비어 있지 않으면 다른 전문가로 자동 배정됩니다.</p>`,
+    <p class="muted" style="font-size:13px">가능하면 같은 컨설턴트로, 그 컨설턴트가 비어 있지 않으면 다른 컨설턴트로 자동 배정됩니다.</p>`,
     [{ label: '닫기', value: false }, { label: '변경', cls: 'primary', value: () => $('#mvSlot').value }]);
   if (!v) return;
   const res = await call({ action: 'c_staff_move', id: r.id, slot: v() });
@@ -441,7 +441,7 @@ async function onsite(slot) {
   const hold = X.clist.filter(r => r.status !== 'canceled');
   const open = X.cinfo.slots.filter(t => atDay(d.date, t) > cNow() && hold.filter(r => r.slot === t).length < ex.length);
   if (!open.length) return alert('남은 자리가 없습니다.');
-  const v = await modal('현장 상담 접수', `<p class="muted" style="margin-top:0">남은 자리에만 접수됩니다. 전문가는 자동 배정됩니다.</p>
+  const v = await modal('현장 상담 접수', `<p class="muted" style="margin-top:0">남은 자리에만 접수됩니다. 연구비 컨설턴트는 자동 배정됩니다.</p>
     <div class="grid"><label>상담 시간<select id="oSlot">${open.map(t => `<option value="${t}" ${t === slot ? 'selected' : ''}>${t} (잔여 ${ex.length - hold.filter(r => r.slot === t).length})</option>`).join('')}</select></label>
       <label>성명 *<input id="oName"></label><label>휴대폰번호 *<input id="oPhone" inputmode="numeric" maxlength="11"></label>
       <label>기관명<input id="oOrg"></label><label>동행 인원 (본인 제외)<input id="oComp" type="number" min="0" max="10" value="0"></label></div>
@@ -458,7 +458,7 @@ async function onsite(slot) {
 }
 async function consultCsv() {
   const d = X.cinfo.days.find(x => x.id === X.cday) || {};
-  const head = ['시간', '전문가', '성명', '기관', '휴대폰번호', '과제번호', '접수번호', '동행인원', '상담 질문', '첨부 이미지', '상담 내용', '상담 내용 저장', '상태', '신청시각', '경로', '상담 완료 시각', '불참 처리 시각', '취소시각', '취소자', '취소사유', '시간 변경'];
+  const head = ['시간', '연구비 컨설턴트', '성명', '기관', '휴대폰번호', '과제번호', '접수번호', '동행인원', '상담 질문', '첨부 이미지', '상담 내용', '상담 내용 저장', '상태', '신청시각', '경로', '상담 완료 시각', '불참 처리 시각', '취소시각', '취소자', '취소사유', '시간 변경'];
   const rows = X.clist.slice().sort((a, b) => a.slot.localeCompare(b.slot) || String(a.expert).localeCompare(String(b.expert))).map(r => [r.slot, r.expertName, r.name, r.org,
     txt(r.phone), txt(r.projectNo), r.receiptNo, r.companions, r.question, r.hasImage ? 'Y' : '', r.note || '', [r.noteAt, r.noteBy].filter(Boolean).join(' · '),
     (CST[r.status] || [r.status])[0], r.createdAtText, r.source === 'onsite' ? '현장' : '온라인', r.doneAtText || '', r.noshowAtText || '', r.canceledAtText || '',
@@ -467,18 +467,18 @@ async function consultCsv() {
 }
 
 /* =====================================================================
-   전문가 로그인 (잠금 화면에서)
+   연구비 컨설턴트 로그인 (잠금 화면에서)
    ===================================================================== */
 const ss = { get() { try { return JSON.parse(sessionStorage.getItem('expertAuth') || 'null'); } catch (e) { return null; } },
              set(v) { try { v ? sessionStorage.setItem('expertAuth', JSON.stringify(v)) : sessionStorage.removeItem('expertAuth'); } catch (e) {} } };
 $('#gate .modal-card').insertAdjacentHTML('beforeend', `
   <div id="gateExpertBox" style="margin-top:16px;padding-top:14px;border-top:1px solid var(--line)">
-    <button type="button" id="gateExpertBtn" style="width:100%">상담 전문가로 로그인</button>
+    <button type="button" id="gateExpertBtn" style="width:100%">연구비 컨설턴트로 로그인</button>
     <form id="gateExpertForm" class="hidden" autocomplete="off" style="text-align:left">
-      <label class="form-label">전문가 번호<input id="geNo" inputmode="numeric" placeholder="예: 1"></label>
+      <label class="form-label">연구비 컨설턴트 번호<input id="geNo" inputmode="numeric" placeholder="예: 1"></label>
       <label class="form-label" style="margin-top:8px">개인 비밀번호<input id="gePin" type="password" inputmode="numeric"></label>
       <div id="geMsg"></div>
-      <button type="submit" class="primary" style="width:100%;margin-top:12px">전문가 로그인</button>
+      <button type="submit" class="primary" style="width:100%;margin-top:12px">연구비 컨설턴트 로그인</button>
     </form></div>`);
 $('#gateExpertBtn').onclick = () => { $('#gateExpertForm').classList.remove('hidden'); $('#gateExpertBtn').classList.add('hidden'); setTimeout(() => $('#geNo').focus(), 30); };
 $('#gateExpertForm').onsubmit = async e => {
@@ -488,16 +488,16 @@ $('#gateExpertForm').onsubmit = async e => {
   const r = await call({ action: 'c_staff_login' });
   if (!r.ok || r.role !== 'expert') { X.expert = null; $('#geMsg').innerHTML = `<div class="msg err">${r.error === 'auth' || r.ok ? '번호 또는 비밀번호가 맞지 않습니다.' : esc(errText(r))}</div>`; return; }
   a.name = r.me.name; ss.set(a);
-  location.reload();                                  // 전문가 화면으로 새로 시작 (관리자 기능은 불러오지 않음)
+  location.reload();                                  // 연구비 컨설턴트 화면으로 새로 시작 (관리자 기능은 불러오지 않음)
 };
 $('#btnExpertOut').onclick = () => { ss.set(null); location.reload(); };
 
-// 전문가 모드: 관리자 잠금·명단 동기화 없이 '1:1 상담'만
+// 연구비 컨설턴트 모드: 관리자 잠금·명단 동기화 없이 '1:1 맞춤 상담'만
 E.expertStart = () => {
   const a = ss.get(); if (!a) return false;
   X.expert = a;
   document.body.classList.add('expert-mode');
-  $('#hdrEvent').textContent = '1:1 상담 · ' + a.name; $('#hdrSub').textContent = '전문가 화면';
+  $('#hdrEvent').textContent = '1:1 맞춤 상담 · ' + a.name; $('#hdrSub').textContent = '연구비 컨설턴트 화면';
   X.ctab = 'live';
   go('view-consult');
   return true;
